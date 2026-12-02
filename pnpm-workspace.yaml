@@ -1,0 +1,7 @@
+packages:
+  - editor
+  - karyawan
+  - shared
+onlyBuiltDependencies:
+  - sharp
+  - unrs-resolver

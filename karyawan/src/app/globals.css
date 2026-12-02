@@ -1,0 +1,133 @@
+@import "./reference.css";
+.ticket dl {
+  display: block;
+}
+.ticket dl > div {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 14px;
+}
+html {
+  overflow-wrap: anywhere;
+}
+[hidden] {
+  display: none !important;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+button,
+label.chip,
+label.check {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid #8563e1;
+  outline-offset: 4px;
+}
+.chip:has(input:focus-visible),
+.check:has(input:focus-visible) {
+  outline: 3px solid #8563e1;
+  outline-offset: 4px;
+}
+.error-box {
+  border: 1px solid var(--err);
+  border-radius: 10px;
+  padding: 14px 18px;
+  color: var(--err);
+  margin-block: 18px;
+}
+.error-box ul {
+  padding-left: 20px;
+  margin: 8px 0;
+}
+.field-error {
+  display: block;
+  color: var(--err);
+  font-size: 14px;
+  margin-top: 6px;
+}
+.step-heading {
+  outline: none;
+}
+fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+legend.l {
+  margin-bottom: 8px;
+}
+.done-card {
+  display: block;
+}
+.form-intro {
+  margin-bottom: 24px;
+}
+.character-count {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 5px;
+}
+input,
+textarea {
+  max-width: 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--text);
+  cursor: pointer;
+}
+.theme-toggle:hover {
+  border-color: var(--muted);
+}
+@media print {
+  .theme-toggle {
+    display: none !important;
+  }
+}
+
+.theme-toggle {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 30;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 12%);
+}
+@media (max-width: 920px) {
+  .shell > aside {
+    padding-top: 72px;
+  }
+}

@@ -1,0 +1,3840 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Konseling Kerja | Pratinjau Karyawan dan TA</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=DM+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <style>
+      :root {
+        --bar: calc(60px + env(safe-area-inset-top, 0px));
+        color-scheme: light;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f5f5f0;
+        font-family: "DM Sans", system-ui, sans-serif;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #0d0d0d;
+        }
+        :root {
+          color-scheme: dark;
+        }
+      }
+      .bar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        height: var(--bar);
+        padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px;
+        background: #141414;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        border-bottom: 2px solid #ffd84d;
+      }
+      .bar span.lb {
+        color: #cfcfc6;
+        font-size: 13px;
+        margin-right: 6px;
+      }
+      .bar button {
+        font:
+          600 14px "DM Sans",
+          system-ui,
+          sans-serif;
+        cursor: pointer;
+        border-radius: 999px;
+        padding: 10px 18px;
+        background: transparent;
+        color: #e8e8df;
+        border: 1.5px solid #4a4a45;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .bar button.on {
+        background: #ffd84d;
+        color: #141414;
+        border-color: #ffd84d;
+      }
+      .bar button:focus-visible {
+        outline: 3px solid #b9a7ff;
+        outline-offset: 2px;
+      }
+      #gate {
+        min-height: calc(100vh - var(--bar));
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background:
+          radial-gradient(
+            circle at 80% 10%,
+            rgba(185, 167, 255, 0.28),
+            transparent 50%
+          ),
+          #141414;
+      }
+      .gc {
+        width: min(420px, 100%);
+        background: #1a1a19;
+        border: 1.5px solid #2e2e2b;
+        border-radius: 24px;
+        padding: 34px 30px;
+        color: #f3f3ee;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        font-family: "DM Sans", system-ui, sans-serif;
+      }
+      .gc img {
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        display: block;
+        margin-bottom: 18px;
+      }
+      .gc h2 {
+        font:
+          700 28px/1.1 "Bricolage Grotesque",
+          "DM Sans",
+          sans-serif;
+        margin: 0 0 6px;
+        letter-spacing: -0.01em;
+      }
+      .gc p {
+        color: #a7a7a0;
+        margin: 0 0 22px;
+        font-size: 15px;
+      }
+      .gc label {
+        display: block;
+        font:
+          600 14px "DM Sans",
+          sans-serif;
+        margin: 0 0 6px;
+      }
+      .gc .in {
+        margin-bottom: 16px;
+        position: relative;
+      }
+      .gc input {
+        width: 100%;
+        font:
+          16px "DM Sans",
+          sans-serif;
+        color: #f3f3ee;
+        background: #0d0d0d;
+        border: 1.5px solid #2e2e2b;
+        border-radius: 12px;
+        padding: 12px 14px;
+      }
+      .gc input:focus {
+        outline: none;
+        border-color: #b9a7ff;
+        box-shadow: 0 0 0 4px rgba(185, 167, 255, 0.35);
+      }
+      .gc .pw input {
+        padding-right: 104px;
+      }
+      .gc .eye {
+        position: absolute;
+        right: 6px;
+        top: 6px;
+        bottom: 6px;
+        font:
+          600 13px "DM Sans",
+          sans-serif;
+        color: #cfcfc6;
+        background: transparent;
+        border: 0;
+        border-radius: 8px;
+        padding: 0 12px;
+        cursor: pointer;
+      }
+      .gc .eye:hover {
+        color: #fff;
+        background: #2e2e2b;
+      }
+      .gc .err {
+        display: none;
+        color: #ff7a96;
+        font-size: 14px;
+        margin: -6px 0 14px;
+      }
+      .gc .go {
+        width: 100%;
+        font:
+          600 16px "DM Sans",
+          sans-serif;
+        padding: 14px;
+        border-radius: 999px;
+        border: 0;
+        background: #ffd84d;
+        color: #141414;
+        cursor: pointer;
+      }
+      .gc .go:hover {
+        filter: brightness(1.1);
+      }
+      .gc .hint {
+        margin-top: 18px;
+        font-size: 13px;
+        color: #cfcfc6;
+        background: rgba(255, 216, 77, 0.12);
+        border-left: 4px solid #ffd84d;
+        padding: 10px 14px;
+        border-radius: 0 12px 12px 0;
+      }
+      .bar #out {
+        border-color: #7a3a4a;
+        color: #ff9db0;
+      }
+      @media print {
+        .bar,
+        #kar {
+          display: none !important;
+        }
+        body {
+          background: #fff !important;
+        }
+      }
+      .cnt {
+        background: #b9a7ff;
+        color: #141414;
+        border-radius: 99px;
+        font-size: 12px;
+        min-width: 20px;
+        padding: 1px 6px;
+        text-align: center;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 560px) {
+        .bar span.lb {
+          display: none;
+        }
+        .bar button {
+          padding: 9px 13px;
+          font-size: 13px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="bar">
+      <span class="lb">Pratinjau sebagai:</span>
+      <button type="button" class="on" data-m="kar">Karyawan</button>
+      <button type="button" data-m="hc">
+        Editor TA <span class="cnt" id="cnt">0</span>
+      </button>
+      <button type="button" id="out" hidden>Keluar</button>
+    </div>
+    <div id="kar"></div>
+    <div id="hc" hidden></div>
+    <div id="gate" hidden></div>
+
+    <template id="t-kar"
+      ><style>
+        :host {
+          display: block;
+          background: var(--bg);
+          color: var(--text);
+          font: 400 16px/1.55 var(--body);
+          --ink: #141414;
+          --ink2: #333330;
+          --peri: #b9a7ff;
+          --lemon: #ffd84d;
+          --bg: #f5f5f0;
+          --card: #ffffff;
+          --text: #171717;
+          --muted: #5e5e59;
+          --line: #deded5;
+          --err: #c2294b;
+          --onbg: #141414;
+          --onfg: #fff;
+          --head: "Bricolage Grotesque", "DM Sans", system-ui, sans-serif;
+          --body: "DM Sans", system-ui, sans-serif;
+
+          color-scheme: light;
+        }
+        @media (prefers-color-scheme: dark) {
+          :host {
+            --bg: #0d0d0d;
+            --card: #1a1a19;
+            --text: #f3f3ee;
+            --muted: #a7a7a0;
+            --line: #2e2e2b;
+            --err: #ff7a96;
+            --onbg: #ffd84d;
+            --onfg: #141414;
+            color-scheme: dark;
+          }
+        }
+        :root[data-theme="dark"] {
+          --bg: #0d0d0d;
+          --card: #1a1a19;
+          --text: #f3f3ee;
+          --muted: #a7a7a0;
+          --line: #2e2e2b;
+          --err: #ff7a96;
+          --onbg: #ffd84d;
+          --onfg: #141414;
+          color-scheme: dark;
+        }
+
+        *,
+        *::before,
+        *::after {
+          box-sizing: border-box;
+        }
+        body {
+          margin: 0;
+          background: var(--bg);
+          color: var(--text);
+          font: 400 16px/1.55 var(--body);
+        }
+        .shell {
+          display: grid;
+          grid-template-columns: minmax(300px, 380px) 1fr;
+          min-height: 100vh;
+        }
+        aside {
+          background:
+            radial-gradient(
+              circle at 100% 0%,
+              rgba(185, 167, 255, 0.3),
+              transparent 52%
+            ),
+            radial-gradient(
+              circle at 0% 100%,
+              rgba(255, 216, 77, 0.1),
+              transparent 45%
+            ),
+            var(--ink);
+          color: #fff;
+          padding: 48px 40px;
+          position: sticky;
+          top: var(--bar, 0px);
+          height: calc(100vh - var(--bar, 0px));
+          display: flex;
+          flex-direction: column;
+          overflow: hidden;
+        }
+        aside h1 {
+          font: 700 clamp(30px, 3.2vw, 40px)/1.05 var(--head);
+          margin: 0 0 14px;
+          letter-spacing: -0.02em;
+        }
+        aside p.lead {
+          margin: 0;
+          color: #cfcfc6;
+          max-width: 30ch;
+        }
+        .path {
+          position: relative;
+          margin-top: auto;
+          padding-left: 44px;
+        }
+        .path::before {
+          content: "";
+          position: absolute;
+          left: 15px;
+          top: 14px;
+          bottom: 14px;
+          width: 2px;
+          background: rgba(255, 255, 255, 0.18);
+        }
+        .path .fill {
+          position: absolute;
+          left: 15px;
+          top: 14px;
+          width: 2px;
+          background: var(--lemon);
+          height: 0;
+          transition: height 0.5s cubic-bezier(0.3, 0.8, 0.3, 1);
+        }
+        .node {
+          position: relative;
+          padding: 0 0 30px;
+          color: #8e8e86;
+          transition: color 0.3s;
+        }
+        .node:last-child {
+          padding-bottom: 0;
+        }
+        .node .dot {
+          position: absolute;
+          left: -44px;
+          top: -2px;
+          width: 32px;
+          height: 32px;
+          border-radius: 50%;
+          background: var(--ink);
+          border: 2px solid rgba(255, 255, 255, 0.3);
+          display: grid;
+          place-items: center;
+          font: 600 13px var(--body);
+          font-style: normal;
+          transition: all 0.3s;
+        }
+        .node b {
+          display: block;
+          font: 600 16px var(--body);
+          color: inherit;
+        }
+        .node span {
+          font-size: 13px;
+          opacity: 0.85;
+        }
+        .node.active {
+          color: #fff;
+        }
+        .node.active .dot {
+          border-color: var(--lemon);
+          color: var(--lemon);
+          box-shadow: 0 0 0 5px rgba(255, 216, 77, 0.2);
+        }
+        .node.done {
+          color: #e8e8df;
+        }
+        .node.done .dot {
+          background: var(--lemon);
+          border-color: var(--lemon);
+          color: var(--ink);
+        }
+        .mlabel {
+          display: none;
+          margin-top: 12px;
+          color: #cfcfc6;
+          font-size: 14px;
+        }
+        main {
+          padding: 56px clamp(20px, 5vw, 72px);
+          display: flex;
+          justify-content: center;
+        }
+        .wrap {
+          width: 100%;
+          max-width: 640px;
+        }
+        .crumb {
+          color: var(--muted);
+          font-size: 14px;
+          margin-bottom: 6px;
+        }
+        h2 {
+          font: 700 clamp(26px, 3vw, 34px)/1.1 var(--head);
+          letter-spacing: -0.015em;
+          margin: 0 0 8px;
+        }
+        .sub {
+          color: var(--muted);
+          margin: 0 0 30px;
+        }
+        .step,
+        .home {
+          display: none;
+        }
+        .step.show,
+        .home.show {
+          display: block;
+          animation: in 0.35s ease both;
+        }
+        @keyframes in {
+          from {
+            opacity: 0;
+            transform: translateX(14px);
+          }
+          to {
+            opacity: 1;
+            transform: none;
+          }
+        }
+        /* Home */
+        .home h2 {
+          font-size: clamp(38px, 5vw, 56px);
+          margin-bottom: 22px;
+        }
+        .home .intro {
+          font-size: 18px;
+          line-height: 1.6;
+          margin: 0 0 30px;
+          max-width: 56ch;
+        }
+        .pts {
+          margin: 0 0 36px;
+          padding: 0;
+          list-style: none;
+          display: grid;
+          gap: 14px;
+        }
+        .pts li {
+          background: var(--card);
+          border: 1.5px solid var(--line);
+          border-left: 5px solid var(--lemon);
+          box-shadow: 6px 6px 0 rgba(185, 167, 255, 0.35);
+          border-radius: 4px 16px 16px 4px;
+          padding: 16px 20px;
+          color: var(--text);
+        }
+        .pts b {
+          display: block;
+          margin-bottom: 2px;
+        }
+        .pts span {
+          color: var(--muted);
+          font-size: 15px;
+        }
+        .grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 18px;
+        }
+        .full {
+          grid-column: 1/-1;
+        }
+        label.l {
+          display: block;
+          font-weight: 600;
+          font-size: 14px;
+          margin-bottom: 6px;
+        }
+        input[type="text"],
+        input[type="tel"],
+        input[type="date"],
+        textarea {
+          width: 100%;
+          font: inherit;
+          color: var(--text);
+          background: var(--card);
+          border: 1.5px solid var(--line);
+          border-radius: 12px;
+          padding: 12px 14px;
+          transition:
+            border-color 0.15s,
+            box-shadow 0.15s;
+        }
+        textarea {
+          resize: vertical;
+          min-height: 100px;
+        }
+        input:focus,
+        textarea:focus {
+          outline: none;
+          border-color: var(--peri);
+          box-shadow: 0 0 0 4px rgba(185, 167, 255, 0.45);
+        }
+        .field.bad input[type="text"],
+        .field.bad input[type="tel"],
+        .field.bad input[type="date"],
+        .field.bad textarea {
+          border-color: var(--err);
+        }
+        .msg {
+          display: none;
+          color: var(--err);
+          font-size: 13px;
+          margin-top: 5px;
+        }
+        .field.bad > .msg {
+          display: block;
+        }
+        .chips {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 10px;
+        }
+        .chip {
+          position: relative;
+        }
+        .chips .chip {
+          display: inline-block;
+        }
+        .chip input {
+          position: absolute;
+          opacity: 0;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          margin: 0;
+          cursor: pointer;
+        }
+        .chip span {
+          display: inline-block;
+          padding: 10px 16px;
+          border: 1.5px solid var(--line);
+          border-radius: 999px;
+          background: var(--card);
+          font-weight: 500;
+          font-size: 15px;
+          transition: all 0.15s;
+        }
+        .chip input:checked + span {
+          background: var(--onbg);
+          border-color: var(--onbg);
+          color: var(--onfg);
+        }
+        .chip input:focus-visible + span {
+          outline: 3px solid var(--peri);
+          outline-offset: 2px;
+        }
+        .field.bad .chip span {
+          border-color: var(--err);
+        }
+        .other {
+          margin-top: 12px;
+          display: none;
+        }
+        .other.show {
+          display: block;
+        }
+        .slots {
+          display: grid;
+          grid-template-columns: repeat(2, 1fr);
+          gap: 10px;
+        }
+        .slots .chip {
+          display: block;
+        }
+        .slots .chip span {
+          display: block;
+          text-align: center;
+          border-radius: 12px;
+          padding: 12px 8px;
+        }
+        .consent {
+          background: var(--card);
+          border: 1.5px solid var(--line);
+          border-radius: 16px;
+          padding: 22px 24px;
+          max-height: 380px;
+          overflow: auto;
+          font-size: 15px;
+        }
+        .consent h3 {
+          margin: 18px 0 4px;
+          font: 700 16px var(--head);
+        }
+        .consent h3:first-child {
+          margin-top: 0;
+        }
+        .consent p {
+          margin: 0 0 8px;
+        }
+        .consent ol {
+          margin: 6px 0 0;
+          padding-left: 22px;
+        }
+        .consent li {
+          margin-bottom: 6px;
+        }
+        .check {
+          display: flex;
+          gap: 12px;
+          align-items: flex-start;
+          margin-top: 16px;
+          cursor: pointer;
+        }
+        .check input {
+          width: 20px;
+          height: 20px;
+          margin-top: 2px;
+          accent-color: var(--ink2);
+          flex: none;
+        }
+        .field.bad .check span {
+          color: var(--err);
+        }
+        .nav {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-top: 36px;
+          gap: 12px;
+        }
+        button {
+          font: 600 16px var(--body);
+          cursor: pointer;
+          border-radius: 999px;
+          padding: 14px 28px;
+          border: 0;
+          transition:
+            transform 0.15s,
+            filter 0.15s;
+        }
+        .btn-p {
+          background: var(--onbg);
+          color: var(--onfg);
+        }
+        .btn-p:hover {
+          transform: translateY(-1px);
+          filter: brightness(1.12);
+        }
+        .btn-g {
+          background: transparent;
+          color: var(--muted);
+        }
+        .btn-g:hover {
+          color: var(--text);
+        }
+        .btn-g[hidden] {
+          display: inline-block;
+          visibility: hidden;
+        }
+        button:focus-visible {
+          outline: 3px solid var(--peri);
+          outline-offset: 3px;
+        }
+        .done-card {
+          display: none;
+        }
+        .done-card.show {
+          display: block;
+          animation: in 0.5s ease both;
+        }
+        .tick {
+          width: 64px;
+          height: 64px;
+          border-radius: 50%;
+          background: var(--lemon);
+          display: grid;
+          place-items: center;
+          margin-bottom: 22px;
+        }
+        .tick svg {
+          width: 30px;
+          height: 30px;
+          stroke: #141414;
+          stroke-width: 3;
+          fill: none;
+          stroke-linecap: round;
+          stroke-linejoin: round;
+          stroke-dasharray: 30;
+          stroke-dashoffset: 30;
+          animation: draw 0.6s 0.25s ease forwards;
+        }
+        @keyframes draw {
+          to {
+            stroke-dashoffset: 0;
+          }
+        }
+        @keyframes pop {
+          0% {
+            transform: scale(0.3);
+            opacity: 0;
+          }
+          100% {
+            transform: none;
+            opacity: 1;
+          }
+        }
+        @keyframes floaty {
+          0%,
+          100% {
+            transform: translateY(0) rotate(var(--r, 0deg));
+          }
+          50% {
+            transform: translateY(-12px) rotate(calc(var(--r, 0deg) + 14deg));
+          }
+        }
+        @keyframes rise {
+          from {
+            opacity: 0;
+            transform: translateY(12px);
+          }
+          to {
+            opacity: 1;
+            transform: none;
+          }
+        }
+        .thx {
+          position: relative;
+          overflow: hidden;
+          border-radius: 24px;
+          padding: 38px 32px 34px;
+          color: #fff;
+          border: 1.5px solid rgba(255, 255, 255, 0.1);
+          background:
+            radial-gradient(
+              circle at 100% 0%,
+              rgba(185, 167, 255, 0.38),
+              transparent 55%
+            ),
+            radial-gradient(
+              circle at 0% 100%,
+              rgba(255, 216, 77, 0.16),
+              transparent 50%
+            ),
+            var(--ink);
+        }
+        .thx > * {
+          position: relative;
+          z-index: 1;
+        }
+        .thx .tick {
+          animation: pop 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+          box-shadow: 0 0 0 10px rgba(255, 216, 77, 0.18);
+        }
+        .eyebrow {
+          margin: 0 0 8px;
+          color: var(--lemon);
+          font: 600 13px var(--body);
+          letter-spacing: 0.12em;
+          text-transform: uppercase;
+          animation: rise 0.5s 0.15s both;
+        }
+        .thx-h {
+          font: 700 clamp(32px, 5.5vw, 46px)/1.04 var(--head);
+          letter-spacing: -0.02em;
+          margin: 0 0 14px;
+          animation: rise 0.5s 0.25s both;
+        }
+        .thx-h span {
+          color: var(--lemon);
+        }
+        .thx-p {
+          font-size: 18px;
+          line-height: 1.55;
+          margin: 0 0 10px;
+          color: #ecece4;
+          max-width: 36ch;
+          animation: rise 0.5s 0.35s both;
+        }
+        .thx-s {
+          font-size: 14px;
+          color: #bdbdb4;
+          margin: 0;
+          animation: rise 0.5s 0.45s both;
+        }
+        .cf {
+          position: absolute !important;
+          z-index: 0 !important;
+          display: block;
+          width: 14px;
+          height: 14px;
+          border-radius: 4px;
+          background: var(--lemon);
+          opacity: 0.85;
+          animation: floaty 5s ease-in-out infinite;
+        }
+        .cf.c1 {
+          top: 18px;
+          right: 70px;
+          --r: 12deg;
+        }
+        .cf.c2 {
+          top: 60px;
+          right: 28px;
+          width: 10px;
+          height: 10px;
+          border-radius: 50%;
+          background: var(--peri);
+          animation-delay: -1.4s;
+        }
+        .cf.c3 {
+          top: 120px;
+          right: 90px;
+          width: 8px;
+          height: 20px;
+          background: var(--peri);
+          --r: -25deg;
+          animation-delay: -2.2s;
+        }
+        .cf.c4 {
+          bottom: 26px;
+          right: 44px;
+          width: 12px;
+          height: 12px;
+          border-radius: 50%;
+          animation-delay: -3s;
+        }
+        .cf.c5 {
+          bottom: 70px;
+          right: 120px;
+          width: 18px;
+          height: 6px;
+          --r: 30deg;
+          animation-delay: -0.8s;
+        }
+        .cf.c6 {
+          top: 30px;
+          left: 46%;
+          width: 9px;
+          height: 9px;
+          border-radius: 50%;
+          background: var(--peri);
+          animation-delay: -2.6s;
+        }
+        .ticket {
+          background: var(--card);
+          border: 1.5px solid var(--line);
+          border-radius: 18px;
+          margin: 24px 0;
+          overflow: hidden;
+        }
+        .ticket .top {
+          padding: 18px 22px;
+          background: var(--ink);
+          color: #fff;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 10px;
+          flex-wrap: wrap;
+        }
+        .ticket .top b {
+          font: 700 20px var(--head);
+          letter-spacing: 0.02em;
+        }
+        .ticket dl {
+          margin: 0;
+          padding: 8px 22px 14px;
+          display: grid;
+          grid-template-columns: 110px 1fr;
+          gap: 0 14px;
+        }
+        .ticket dt {
+          color: var(--muted);
+          padding: 10px 0;
+          border-bottom: 1px solid var(--line);
+        }
+        .ticket dd {
+          margin: 0;
+          padding: 10px 0;
+          border-bottom: 1px solid var(--line);
+          font-weight: 500;
+          overflow-wrap: anywhere;
+        }
+        .ticket dt:nth-last-of-type(1),
+        .ticket dd:last-of-type {
+          border-bottom: 0;
+        }
+        .note {
+          font-size: 14px;
+          color: var(--muted);
+          background: rgba(255, 216, 77, 0.25);
+          border-left: 4px solid var(--lemon);
+          padding: 12px 16px;
+          border-radius: 0 12px 12px 0;
+        }
+        @media (max-width: 860px) {
+          .shell {
+            grid-template-columns: 1fr;
+          }
+          aside {
+            position: static;
+            height: auto;
+            padding: 26px 22px 22px;
+          }
+          aside p.lead {
+            display: none;
+          }
+          aside h1 {
+            font-size: 26px;
+          }
+          .path {
+            margin-top: 18px;
+            padding-left: 0;
+            display: flex;
+            gap: 8px;
+          }
+          .path::before,
+          .path .fill {
+            display: none;
+          }
+          .node {
+            flex: 1;
+            padding: 0 !important;
+            height: 6px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.2);
+            font-size: 0;
+          }
+          .node .dot,
+          .node b,
+          .node span {
+            display: none;
+          }
+          .node.done,
+          .node.active {
+            background: var(--lemon);
+          }
+          .mlabel {
+            display: block;
+          }
+          main {
+            padding: 28px 20px 48px;
+          }
+          .grid {
+            grid-template-columns: 1fr;
+          }
+          .ticket dl {
+            grid-template-columns: 1fr;
+          }
+          .ticket dt {
+            border: 0 !important;
+            padding-bottom: 0;
+          }
+        }
+        .hcnote {
+          margin: 34px 0 0;
+          padding-top: 18px;
+          border-top: 1.5px dashed var(--line);
+          font-size: 14px;
+          color: var(--muted);
+        }
+        .hcnote a,
+        .note a {
+          color: var(--text);
+          font-weight: 600;
+          text-decoration-color: var(--lemon);
+          text-decoration-thickness: 3px;
+          text-underline-offset: 3px;
+        }
+        .hcnote a:hover,
+        .note a:hover {
+          background: var(--lemon);
+          color: #141414;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          * {
+            animation: none !important;
+            transition: none !important;
+          }
+        }
+      </style>
+      <div class="shell">
+        <aside>
+          <h1>Ruang bicara yang aman untuk Foodpeople.</h1>
+          <p class="lead">Konseling kerja bersama tim Human Capital.</p>
+          <div class="path" id="path">
+            <div class="fill" id="fill"></div>
+            <div class="node">
+              <i class="dot">1</i><b>Persetujuan</b
+              ><span>Baca dan setujui</span>
+            </div>
+            <div class="node">
+              <i class="dot">2</i><b>Data diri</b><span>Siapa kamu</span>
+            </div>
+            <div class="node">
+              <i class="dot">3</i><b>Konsultasi</b
+              ><span>Apa yang ingin dibahas</span>
+            </div>
+            <div class="node">
+              <i class="dot">4</i><b>Jadwal</b><span>Kapan kamu bisa</span>
+            </div>
+          </div>
+          <div class="mlabel" id="mlabel"></div>
+        </aside>
+
+        <main>
+          <div class="wrap">
+            <section class="home show" id="home">
+              <h2>Halo, Foodpeople!</h2>
+              <p class="intro">
+                Human Capital (HC) berupaya menyediakan ruang diskusi yang aman,
+                terbuka, dan suportif untuk membantu karyawan memahami
+                permasalahan, menemukan alternatif solusi, serta menentukan
+                langkah perbaikan atau pendampingan yang sesuai melalui sesi
+                konseling.
+              </p>
+              <ul class="pts">
+                <li>
+                  <b>Ditinjau oleh tim HC</b
+                  ><span
+                    >Setiap pengajuan ditindaklanjuti berdasarkan kebutuhan
+                    serta tingkat urgensi permasalahan.</span
+                  >
+                </li>
+                <li>
+                  <b>Dijaga kerahasiaannya</b
+                  ><span
+                    >Informasi yang disampaikan hanya diakses oleh pihak yang
+                    berwenang sesuai kebutuhan penanganan.</span
+                  >
+                </li>
+                <li>
+                  <b>Jujur dan terbuka</b
+                  ><span
+                    >Kami mengajak setiap karyawan menyampaikan kebutuhan
+                    konseling dengan tetap menghargai kenyamanan serta privasi
+                    masing-masing.</span
+                  >
+                </li>
+              </ul>
+              <button type="button" class="btn-p" id="start">
+                Ajukan konseling
+              </button>
+              <p class="hcnote">
+                Khusus tim TA:
+                <a
+                  href="https://docs.google.com/spreadsheets/d/16jV1EEbnKz-MJNQR-4D_Oa2bHPTbNG0TOOXoEQSzRf0/edit?usp=sharing"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >buka spreadsheet pengajuan ↗</a
+                >
+              </p>
+            </section>
+
+            <form id="f" novalidate hidden>
+              <section
+                class="step"
+                data-title="Persetujuan konseling"
+                data-sub="Baca seluruh penjelasan sebelum mengisi data dirimu."
+              >
+                <div class="consent" tabindex="0" aria-label="Informed consent">
+                  <h3>Tujuan dan proses</h3>
+                  <p>
+                    Disediakan oleh Human Capital (HC) Foodinesia untuk membantu
+                    karyawan membahas kendala, kebutuhan, atau permasalahan yang
+                    berkaitan dengan pekerjaan maupun kondisi pribadi yang
+                    memengaruhi pekerjaan.
+                  </p>
+                  <h3>Kesukarelaan dan partisipasi</h3>
+                  <p>
+                    Karyawan berhak menyampaikan informasi sesuai kenyamanan
+                    masing-masing, mengajukan pertanyaan, serta memilih untuk
+                    tidak menjawab pertanyaan tertentu yang bersifat pribadi.
+                  </p>
+                  <p>
+                    Apabila konseling merupakan bagian dari proses pembinaan
+                    kerja yang diwajibkan perusahaan, HC akan menjelaskan tujuan
+                    dan ketentuan proses tersebut secara terpisah.
+                  </p>
+                  <h3>Kerahasiaan informasi</h3>
+                  <p>
+                    Informasi yang disampaikan selama proses pengajuan dan
+                    pelaksanaan konseling akan dijaga kerahasiaannya serta hanya
+                    diakses oleh pihak yang memiliki kewenangan dan kebutuhan
+                    yang sah dalam proses penanganan.
+                  </p>
+                  <p>
+                    Kerahasiaan memiliki batasan tertentu, misalnya apabila
+                    terdapat risiko terhadap keselamatan, kewajiban hukum, atau
+                    dugaan pelanggaran serius yang memerlukan penanganan sesuai
+                    prosedur perusahaan.
+                  </p>
+                  <h3>Penggunaan dan penyimpanan data</h3>
+                  <p>
+                    Data yang diberikan akan digunakan untuk keperluan
+                    administrasi, penjadwalan, pelaksanaan, dokumentasi, dan
+                    tindak lanjut konseling kerja.
+                  </p>
+                  <p>
+                    Data akan disimpan dengan akses terbatas dan dikelola sesuai
+                    kebijakan perusahaan serta ketentuan perlindungan data
+                    pribadi yang berlaku.
+                  </p>
+                  <h3>Proses dan tindak lanjut konseling</h3>
+                  <p>
+                    HC dapat memberikan pendampingan, membantu mengidentifikasi
+                    alternatif solusi, menyusun kesepakatan tindak lanjut, atau
+                    merekomendasikan penanganan lebih lanjut sesuai kebutuhan.
+                  </p>
+                  <p>
+                    Apabila diperlukan keterlibatan atasan atau pihak lain, HC
+                    akan membatasi informasi yang dibagikan sesuai tujuan
+                    penanganan dan ketentuan yang berlaku.
+                  </p>
+                  <h3>Batasan layanan</h3>
+                  <p>
+                    Konseling kerja oleh HC berupa pendampingan, bukan merupakan
+                    layanan diagnosis atau terapi psikologis. Apabila ditemukan
+                    kebutuhan penanganan khusus, HC dapat menyarankan karyawan
+                    untuk memperoleh bantuan dari tenaga profesional yang
+                    kompeten.
+                  </p>
+                  <h3>Persetujuan karyawan</h3>
+                  <p>
+                    Dengan melanjutkan pengisian form, saya menyatakan bahwa:
+                  </p>
+                  <ol>
+                    <li>
+                      Saya telah membaca dan memahami informasi mengenai tujuan,
+                      proses, serta batasan layanan konseling kerja.
+                    </li>
+                    <li>
+                      Saya memahami bagaimana data pribadi saya akan digunakan
+                      dan dijaga kerahasiaannya.
+                    </li>
+                    <li>
+                      Saya memahami bahwa informasi tertentu dapat diteruskan
+                      kepada pihak berwenang apabila diperlukan sesuai ketentuan
+                      yang berlaku.
+                    </li>
+                    <li>
+                      Saya bersedia mengajukan permohonan konseling kerja
+                      berdasarkan informasi yang telah dijelaskan.
+                    </li>
+                  </ol>
+                </div>
+                <div class="field">
+                  <label class="check"
+                    ><input type="checkbox" id="setuju" /><span
+                      >Saya menyetujui keempat pernyataan di atas.</span
+                    ></label
+                  >
+                  <div class="msg">Centang kotak ini untuk melanjutkan.</div>
+                </div>
+              </section>
+
+              <section class="step" data-title="Data diri" data-sub="">
+                <div class="grid">
+                  <div class="field full">
+                    <label class="l" for="nama">Nama lengkap</label
+                    ><input type="text" id="nama" autocomplete="name" />
+                    <div class="msg">Nama lengkap wajib diisi.</div>
+                  </div>
+                  <div class="field full">
+                    <label class="l" for="wa">Nomor WhatsApp</label
+                    ><input
+                      type="tel"
+                      id="wa"
+                      autocomplete="tel"
+                      placeholder="08xxxxxxxxxx"
+                    />
+                    <div class="msg">
+                      Isi nomor yang valid, misalnya 081234567890.
+                    </div>
+                  </div>
+                  <div class="field full">
+                    <label class="l">Brand</label>
+                    <div class="chips" role="radiogroup" aria-label="Brand">
+                      <label class="chip"
+                        ><input
+                          type="radio"
+                          name="brand"
+                          value="Selalu Teh"
+                        /><span>Selalu Teh</span></label
+                      >
+                      <label class="chip"
+                        ><input type="radio" name="brand" value="Selkop" /><span
+                          >Selkop</span
+                        ></label
+                      >
+                      <label class="chip"
+                        ><input
+                          type="radio"
+                          name="brand"
+                          value="tokokopidonat"
+                        /><span>tokokopidonat</span></label
+                      >
+                      <label class="chip"
+                        ><input
+                          type="radio"
+                          name="brand"
+                          value="Head Office"
+                        /><span>Head Office</span></label
+                      >
+                    </div>
+                    <div class="msg">Pilih brand tempat kamu bekerja.</div>
+                  </div>
+                  <div class="field full">
+                    <label class="l">Jabatan</label>
+                    <div class="chips" role="radiogroup" aria-label="Jabatan">
+                      <label class="chip"
+                        ><input
+                          type="radio"
+                          name="jabatan"
+                          value="Head Store"
+                        /><span>Head Store</span></label
+                      >
+                      <label class="chip"
+                        ><input
+                          type="radio"
+                          name="jabatan"
+                          value="Ass. Head Store"
+                        /><span>Ass. Head Store</span></label
+                      >
+                      <label class="chip"
+                        ><input
+                          type="radio"
+                          name="jabatan"
+                          value="Store Manager"
+                        /><span>Store Manager</span></label
+                      >
+                      <label class="chip"
+                        ><input type="radio" name="jabatan" value="SPV" /><span
+                          >SPV</span
+                        ></label
+                      >
+                      <label class="chip"
+                        ><input
+                          type="radio"
+                          name="jabatan"
+                          value="Crew Outlet"
+                        /><span>Crew Outlet</span></label
+                      >
+                      <label class="chip"
+                        ><input
+                          type="radio"
+                          name="jabatan"
+                          value="Lainnya"
+                        /><span>Lainnya</span></label
+                      >
+                    </div>
+                    <div class="other" id="other">
+                      <input
+                        type="text"
+                        id="jabatanLain"
+                        placeholder="Tulis jabatanmu"
+                        aria-label="Jabatan lainnya"
+                      />
+                    </div>
+                    <div class="msg" id="jabMsg">
+                      Pilih jabatan, atau tulis jabatanmu jika memilih Lainnya.
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <section
+                class="step"
+                data-title="Apa yang ingin dikonsultasikan?"
+                data-sub="Pilih satu atau lebih. Cerita detail bisa disampaikan di sesi."
+              >
+                <div class="field" id="fTopik">
+                  <div class="chips" role="group" aria-label="Topik konsultasi">
+                    <label class="chip"
+                      ><input
+                        type="checkbox"
+                        name="topik"
+                        value="Kendala pekerjaan/beban kerja"
+                      /><span>Kendala pekerjaan/beban kerja</span></label
+                    >
+                    <label class="chip"
+                      ><input
+                        type="checkbox"
+                        name="topik"
+                        value="Hubungan dengan atasan/rekan kerja"
+                      /><span>Hubungan dengan atasan/rekan kerja</span></label
+                    >
+                    <label class="chip"
+                      ><input
+                        type="checkbox"
+                        name="topik"
+                        value="Motivasi dan semangat kerja"
+                      /><span>Motivasi dan semangat kerja</span></label
+                    >
+                    <label class="chip"
+                      ><input
+                        type="checkbox"
+                        name="topik"
+                        value="Masalah pribadi yang memengaruhi pekerjaan"
+                      /><span
+                        >Masalah pribadi yang memengaruhi pekerjaan</span
+                      ></label
+                    >
+                    <label class="chip"
+                      ><input
+                        type="checkbox"
+                        name="topik"
+                        value="Pengembangan karir"
+                      /><span>Pengembangan karir</span></label
+                    >
+                    <label class="chip"
+                      ><input
+                        type="checkbox"
+                        name="topik"
+                        value="Lainnya"
+                      /><span>Lainnya</span></label
+                    >
+                  </div>
+                  <div class="msg">Pilih minimal satu topik.</div>
+                </div>
+                <div class="field" style="margin-top: 26px">
+                  <label class="l" for="cerita">Ringkasan singkat</label>
+                  <textarea
+                    id="cerita"
+                    maxlength="1000"
+                    placeholder="Satu atau dua kalimat sudah cukup."
+                  ></textarea>
+                  <div class="msg">Ringkasan singkat wajib diisi.</div>
+                  <div
+                    style="
+                      color: var(--muted);
+                      font-size: 13px;
+                      margin-top: 5px;
+                    "
+                  >
+                    <span id="cnt">0</span>/1000 karakter
+                  </div>
+                </div>
+                <div class="field" style="margin-top: 22px">
+                  <label class="l" for="harap"
+                    >Apa yang diharapkan dari sesi konseling ini?</label
+                  >
+                  <textarea
+                    id="harap"
+                    maxlength="300"
+                    placeholder="Misalnya: ingin punya langkah yang jelas, atau sekadar didengarkan."
+                  ></textarea>
+                  <div class="msg">
+                    Ceritakan singkat harapanmu dari sesi ini.
+                  </div>
+                </div>
+              </section>
+
+              <section
+                class="step"
+                data-title="Jadwal sesi konseling"
+                data-sub="Pilih tanggal dan waktu yang paling memungkinkan. HC akan mengonfirmasi lewat WhatsApp."
+              >
+                <div class="field" style="max-width: 260px">
+                  <label class="l" for="tgl">Tanggal</label
+                  ><input type="date" id="tgl" />
+                  <div class="msg">Pilih tanggal mulai besok.</div>
+                </div>
+                <div class="field" id="fWaktu" style="margin-top: 24px">
+                  <label class="l">Waktu</label>
+                  <div class="slots" role="radiogroup" aria-label="Waktu">
+                    <label class="chip"
+                      ><input type="radio" name="waktu" value="Pagi" /><span
+                        >Pagi</span
+                      ></label
+                    >
+                    <label class="chip"
+                      ><input type="radio" name="waktu" value="Siang" /><span
+                        >Siang</span
+                      ></label
+                    >
+                    <label class="chip"
+                      ><input type="radio" name="waktu" value="Sore" /><span
+                        >Sore</span
+                      ></label
+                    >
+                    <label class="chip"
+                      ><input
+                        type="radio"
+                        name="waktu"
+                        value="Menyesuaikan jadwal shift/kerja"
+                      /><span>Menyesuaikan jadwal shift/kerja</span></label
+                    >
+                  </div>
+                  <div class="msg">Pilih waktu yang kamu inginkan.</div>
+                </div>
+              </section>
+
+              <div class="nav">
+                <button type="button" class="btn-g" id="back">Kembali</button>
+                <button type="button" class="btn-p" id="next">Lanjut</button>
+              </div>
+            </form>
+
+            <div class="done-card" id="done">
+              <div class="thx">
+                <i class="cf c1"></i><i class="cf c2"></i><i class="cf c3"></i
+                ><i class="cf c4"></i><i class="cf c5"></i><i class="cf c6"></i>
+                <p class="eyebrow">Pengajuan terkirim</p>
+                <h2 class="thx-h">Terima kasih, <span id="dn"></span>!</h2>
+                <p class="thx-p">
+                  Terima kasih sudah mempercayakan ceritamu pada kami. Semoga
+                  harimu menyenangkan dan penuh hal baik.
+                </p>
+                <p class="thx-s">
+                  Tim HC akan meninjau pengajuanmu dan mengonfirmasi jadwal
+                  lewat WhatsApp.
+                </p>
+              </div>
+              <div class="ticket">
+                <div class="top">
+                  <span>Kode pengajuan</span><b id="kode"></b>
+                </div>
+                <dl id="ringkas"></dl>
+              </div>
+              <p class="note">
+                Ini pratinjau. Pengajuan ini sudah masuk ke Editor TA (tombol di
+                bagian atas halaman) dan hanya tersimpan di browser ini. Di
+                versi sungguhan, datanya masuk ke Google Sheets.
+              </p>
+              <div class="nav">
+                <button type="button" class="btn-p" id="ulang">
+                  Ajukan lagi</button
+                ><span></span>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </template>
+    <template id="t-hc"
+      ><style>
+        :host {
+          display: block;
+          background: var(--bg);
+          color: var(--text);
+          font: 400 16px/1.5 var(--body);
+          --ink: #141414;
+          --peri: #b9a7ff;
+          --lemon: #ffd84d;
+          --bg: #f5f5f0;
+          --card: #ffffff;
+          --text: #171717;
+          --muted: #5e5e59;
+          --line: #deded5;
+          --err: #c2294b;
+          --onbg: #141414;
+          --onfg: #fff;
+          --sel: #fff3c2;
+          --head: "Bricolage Grotesque", "DM Sans", system-ui, sans-serif;
+          --body: "DM Sans", system-ui, sans-serif;
+
+          color-scheme: light;
+        }
+        @media (prefers-color-scheme: dark) {
+          :host {
+            --bg: #0d0d0d;
+            --card: #1a1a19;
+            --text: #f3f3ee;
+            --muted: #a7a7a0;
+            --line: #2e2e2b;
+            --err: #ff7a96;
+            --onbg: #ffd84d;
+            --onfg: #141414;
+            --sel: #2a2610;
+            color-scheme: dark;
+          }
+        }
+        :root[data-theme="dark"] {
+          --bg: #0d0d0d;
+          --card: #1a1a19;
+          --text: #f3f3ee;
+          --muted: #a7a7a0;
+          --line: #2e2e2b;
+          --err: #ff7a96;
+          --onbg: #ffd84d;
+          --onfg: #141414;
+          --sel: #2a2610;
+          color-scheme: dark;
+        }
+
+        *,
+        *::before,
+        *::after {
+          box-sizing: border-box;
+        }
+        body {
+          margin: 0;
+          background: var(--bg);
+          color: var(--text);
+          font: 400 16px/1.5 var(--body);
+        }
+        header {
+          background:
+            radial-gradient(
+              circle at 100% 0%,
+              rgba(185, 167, 255, 0.32),
+              transparent 50%
+            ),
+            var(--ink);
+          color: #fff;
+          padding: 22px clamp(18px, 4vw, 40px) 0;
+        }
+        .top {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 14px;
+          flex-wrap: wrap;
+        }
+        header h1 {
+          font: 700 clamp(22px, 3vw, 28px)/1.1 var(--head);
+          margin: 0;
+          letter-spacing: -0.01em;
+        }
+        header small {
+          display: block;
+          color: #cfcfc6;
+          font: 400 14px var(--body);
+          margin-top: 4px;
+        }
+        .tag {
+          background: var(--lemon);
+          color: #141414;
+          font: 600 12px var(--body);
+          padding: 6px 12px;
+          border-radius: 999px;
+          letter-spacing: 0.03em;
+        }
+        .tabs {
+          display: flex;
+          gap: 6px;
+          margin-top: 20px;
+        }
+        .tabs button {
+          font: 600 15px var(--body);
+          background: transparent;
+          color: #cfcfc6;
+          border: 0;
+          padding: 12px 20px;
+          border-radius: 14px 14px 0 0;
+          cursor: pointer;
+        }
+        .tabs button.on {
+          background: var(--bg);
+          color: var(--text);
+        }
+        .layout {
+          display: grid;
+          grid-template-columns: minmax(300px, 380px) 1fr;
+          gap: 24px;
+          padding: 24px clamp(18px, 4vw, 40px) 48px;
+          max-width: 1280px;
+          margin: 0 auto;
+        }
+        .rekap {
+          padding: 24px clamp(18px, 4vw, 40px) 48px;
+          max-width: 1280px;
+          margin: 0 auto;
+        }
+        [hidden] {
+          display: none !important;
+        }
+        .panel {
+          background: var(--card);
+          border: 1.5px solid var(--line);
+          border-radius: 18px;
+        }
+        .list {
+          padding: 16px;
+          align-self: start;
+          position: sticky;
+          top: calc(var(--bar, 0px) + 16px);
+          max-height: calc(100vh - var(--bar, 0px) - 32px);
+          overflow: auto;
+        }
+        h2 {
+          font: 700 20px var(--head);
+          margin: 0 0 4px;
+        }
+        h3 {
+          font: 700 18px var(--head);
+          margin: 0 0 14px;
+        }
+        .addbtn {
+          width: 100%;
+          margin: 12px 0 4px;
+          font: 600 15px var(--body);
+          padding: 12px;
+          border-radius: 14px;
+          border: 2px dashed var(--line);
+          background: transparent;
+          color: var(--text);
+          cursor: pointer;
+        }
+        .addbtn:hover {
+          border-color: var(--lemon);
+          background: var(--sel);
+        }
+        .stats {
+          display: flex;
+          gap: 8px;
+          flex-wrap: wrap;
+          margin: 12px 0 14px;
+        }
+        .stats button {
+          font: 500 13px var(--body);
+          padding: 6px 12px;
+          border-radius: 999px;
+          border: 1.5px solid var(--line);
+          background: transparent;
+          color: var(--text);
+          cursor: pointer;
+        }
+        .stats button.on {
+          background: var(--onbg);
+          color: var(--onfg);
+          border-color: var(--onbg);
+        }
+        .item {
+          display: block;
+          width: 100%;
+          text-align: left;
+          font: inherit;
+          color: inherit;
+          background: transparent;
+          border: 1.5px solid transparent;
+          border-radius: 14px;
+          padding: 12px 14px;
+          cursor: pointer;
+          margin-bottom: 4px;
+        }
+        .item:hover {
+          background: var(--bg);
+        }
+        .iw {
+          position: relative;
+          margin-bottom: 4px;
+        }
+        .iw .item {
+          padding-right: 50px;
+          margin-bottom: 0;
+        }
+        .dots {
+          position: absolute;
+          right: 8px;
+          top: 50%;
+          transform: translateY(-50%);
+          width: 34px;
+          height: 34px;
+          border-radius: 50%;
+          border: 0;
+          background: transparent;
+          color: var(--muted);
+          cursor: pointer;
+          display: grid;
+          place-items: center;
+          padding: 0;
+        }
+        .dots:hover,
+        .dots[aria-expanded="true"] {
+          background: var(--line);
+          color: var(--text);
+        }
+        .menu {
+          position: absolute;
+          right: 8px;
+          top: calc(50% + 22px);
+          z-index: 6;
+          background: var(--card);
+          border: 1.5px solid var(--line);
+          border-radius: 12px;
+          padding: 6px;
+          box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+          min-width: 190px;
+        }
+        .menu button {
+          width: 100%;
+          text-align: left;
+          font: 500 14px var(--body);
+          padding: 10px 12px;
+          border: 0;
+          border-radius: 8px;
+          background: transparent;
+          color: var(--err);
+          cursor: pointer;
+        }
+        .menu button:hover {
+          background: var(--bg);
+        }
+        .item.on {
+          background: var(--sel);
+          border-color: var(--lemon);
+        }
+        .item .r1 {
+          display: flex;
+          justify-content: space-between;
+          gap: 8px;
+          align-items: center;
+        }
+        .item b {
+          font-weight: 600;
+        }
+        .item .r2 {
+          color: var(--muted);
+          font-size: 14px;
+          margin-top: 2px;
+        }
+        .pill {
+          font: 600 11px var(--body);
+          padding: 3px 10px;
+          border-radius: 999px;
+          white-space: nowrap;
+          letter-spacing: 0.02em;
+        }
+        .s-Baru {
+          background: var(--lemon);
+          color: #141414;
+        }
+        .s-Dijadwalkan {
+          background: var(--peri);
+          color: #141414;
+        }
+        .s-Berjalan {
+          background: var(--onbg);
+          color: var(--onfg);
+        }
+        .s-Selesai {
+          background: transparent;
+          border: 1.5px solid var(--line);
+          color: var(--muted);
+        }
+        .s-Dirujuk {
+          background: transparent;
+          border: 1.5px solid var(--peri);
+          color: var(--text);
+        }
+        .detail {
+          padding: clamp(18px, 3vw, 32px);
+        }
+        .empty {
+          color: var(--muted);
+          padding: 36px 0;
+          text-align: center;
+        }
+        .meta {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+          gap: 14px;
+          margin: 18px 0;
+          padding: 16px;
+          background: var(--bg);
+          border-radius: 14px;
+        }
+        .meta dt {
+          font-size: 12px;
+          color: var(--muted);
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+        }
+        .meta dd {
+          margin: 2px 0 0;
+          font-weight: 500;
+          overflow-wrap: anywhere;
+        }
+        .quote {
+          border-left: 4px solid var(--lemon);
+          padding: 4px 0 4px 16px;
+          margin: 0 0 12px;
+        }
+        .quote small {
+          color: var(--muted);
+          display: block;
+          font-size: 12px;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+        }
+        hr {
+          border: 0;
+          border-top: 1.5px solid var(--line);
+          margin: 26px 0;
+        }
+        .hist {
+          list-style: none;
+          padding: 0;
+          margin: 0 0 6px;
+          display: grid;
+          gap: 12px;
+        }
+        .hist li {
+          border: 1.5px solid var(--line);
+          border-radius: 14px;
+          padding: 14px 16px;
+          border-left: 5px solid var(--peri);
+        }
+        .hist .h {
+          display: flex;
+          justify-content: space-between;
+          gap: 8px;
+          flex-wrap: wrap;
+          margin-bottom: 6px;
+          font-size: 14px;
+          color: var(--muted);
+        }
+        .hist p {
+          margin: 0 0 6px;
+        }
+        .hist p:last-child {
+          margin: 0;
+        }
+        .grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 16px;
+        }
+        .full {
+          grid-column: 1/-1;
+        }
+        label.l {
+          display: block;
+          font-weight: 600;
+          font-size: 14px;
+          margin-bottom: 6px;
+        }
+        input[type="text"],
+        input[type="tel"],
+        input[type="date"],
+        select,
+        textarea {
+          width: 100%;
+          font: inherit;
+          color: var(--text);
+          background: var(--card);
+          border: 1.5px solid var(--line);
+          border-radius: 12px;
+          padding: 11px 13px;
+        }
+        textarea {
+          resize: vertical;
+          min-height: 90px;
+        }
+        input:focus,
+        select:focus,
+        textarea:focus {
+          outline: none;
+          border-color: var(--peri);
+          box-shadow: 0 0 0 4px rgba(185, 167, 255, 0.45);
+        }
+        .field.bad input[type="text"],
+        .field.bad input[type="tel"],
+        .field.bad input[type="date"],
+        .field.bad select,
+        .field.bad textarea {
+          border-color: var(--err);
+        }
+        .msg {
+          display: none;
+          color: var(--err);
+          font-size: 13px;
+          margin-top: 4px;
+        }
+        .field.bad .msg {
+          display: block;
+        }
+        .checks {
+          display: grid;
+          gap: 10px;
+        }
+        .check {
+          display: flex;
+          gap: 10px;
+          align-items: flex-start;
+          cursor: pointer;
+        }
+        .check input {
+          width: 19px;
+          height: 19px;
+          margin-top: 2px;
+          accent-color: #141414;
+          flex: none;
+        }
+        @media (prefers-color-scheme: dark) {
+          :host .check input {
+            accent-color: var(--lemon);
+          }
+        }
+        :root[data-theme="dark"] .check input {
+          accent-color: var(--lemon);
+        }
+        .hint {
+          font-size: 13px;
+          color: var(--muted);
+          margin: 6px 0 0;
+        }
+        .note {
+          font-size: 14px;
+          color: var(--muted);
+          background: rgba(255, 216, 77, 0.25);
+          border-left: 4px solid var(--lemon);
+          padding: 12px 16px;
+          border-radius: 0 12px 12px 0;
+          margin-top: 14px;
+        }
+        button.main {
+          font: 600 16px var(--body);
+          cursor: pointer;
+          border-radius: 999px;
+          padding: 13px 28px;
+          border: 0;
+          background: var(--onbg);
+          color: var(--onfg);
+          margin-top: 22px;
+        }
+        button.main:hover {
+          filter: brightness(1.15);
+        }
+        button.ghost {
+          font: 500 14px var(--body);
+          cursor: pointer;
+          background: transparent;
+          color: var(--muted);
+          border: 1.5px solid var(--line);
+          border-radius: 999px;
+          padding: 8px 16px;
+        }
+        button.ghost:hover {
+          color: var(--text);
+        }
+        button:focus-visible,
+        .item:focus-visible {
+          outline: 3px solid var(--peri);
+          outline-offset: 2px;
+        }
+        /* Rekapan */
+        .cards {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+          gap: 14px;
+          margin-bottom: 24px;
+        }
+        .stat {
+          padding: 18px 20px;
+          background: var(--card);
+          border: 1.5px solid var(--line);
+          border-radius: 18px;
+        }
+        .stat b {
+          display: block;
+          font: 700 40px/1 var(--head);
+          letter-spacing: -0.02em;
+        }
+        .stat span {
+          color: var(--muted);
+          font-size: 14px;
+        }
+        .stat.y {
+          background: var(--lemon);
+          border-color: var(--lemon);
+          color: #141414;
+        }
+        .stat.y span {
+          color: #3b3b36;
+        }
+        .two {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 18px;
+          margin-bottom: 24px;
+        }
+        .box {
+          padding: 22px;
+        }
+        .bar {
+          display: grid;
+          grid-template-columns: minmax(90px, 170px) 1fr 28px;
+          gap: 10px;
+          align-items: center;
+          margin-bottom: 10px;
+          font-size: 14px;
+        }
+        .bar i {
+          display: block;
+          height: 12px;
+          border-radius: 99px;
+          background: var(--bg);
+          overflow: hidden;
+        }
+        .bar i u {
+          display: block;
+          height: 100%;
+          background: var(--ink);
+          border-radius: 99px;
+          text-decoration: none;
+        }
+        @media (prefers-color-scheme: dark) {
+          :host .bar i u {
+            background: var(--lemon);
+          }
+        }
+        :root[data-theme="dark"] .bar i u {
+          background: var(--lemon);
+        }
+        .bar.p i u {
+          background: var(--peri) !important;
+        }
+        .tw {
+          overflow-x: auto;
+        }
+        table {
+          width: 100%;
+          border-collapse: collapse;
+          font-size: 14px;
+          min-width: 640px;
+        }
+        th {
+          text-align: left;
+          font-size: 12px;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+          color: var(--muted);
+          padding: 10px 12px;
+          border-bottom: 1.5px solid var(--line);
+        }
+        td {
+          padding: 12px;
+          border-bottom: 1px solid var(--line);
+          vertical-align: top;
+        }
+        tr.row {
+          cursor: pointer;
+        }
+        tr.row:hover td {
+          background: var(--sel);
+        }
+        .cl {
+          margin: 4px 0 8px;
+          padding-left: 20px;
+        }
+        .cl li {
+          margin-bottom: 4px;
+        }
+        .dsc {
+          display: none;
+          margin: 8px 0 4px 29px;
+        }
+        .dsc.show {
+          display: block;
+        }
+        .tools {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          flex-wrap: wrap;
+        }
+        .ico {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          height: 36px;
+          padding: 0 11px;
+          border-radius: 10px;
+          border: 1.5px solid var(--line);
+          background: transparent;
+          color: var(--text);
+          font: 600 12px var(--body);
+          cursor: pointer;
+        }
+        .ico:hover {
+          background: var(--sel);
+          border-color: var(--lemon);
+        }
+        .ico svg {
+          width: 18px;
+          height: 18px;
+          fill: none;
+          stroke: currentColor;
+          stroke-width: 1.8;
+          stroke-linecap: round;
+          stroke-linejoin: round;
+        }
+        .pv {
+          position: fixed;
+          inset: 0;
+          z-index: 30;
+          background: rgba(10, 10, 10, 0.85);
+          display: flex;
+          flex-direction: column;
+        }
+        .pvbar {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 10px;
+          flex-wrap: wrap;
+          padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px;
+          background: #141414;
+          color: #fff;
+          border-bottom: 2px solid var(--lemon);
+        }
+        .pvbtn {
+          display: flex;
+          gap: 8px;
+          flex-wrap: wrap;
+        }
+        .pvbar button {
+          font: 600 14px var(--body);
+          padding: 9px 16px;
+          border-radius: 999px;
+          border: 1.5px solid #4a4a45;
+          background: transparent;
+          color: #e8e8df;
+          cursor: pointer;
+        }
+        .pvbar button[data-act="doprint"] {
+          background: var(--lemon);
+          color: #141414;
+          border-color: var(--lemon);
+        }
+        .pvscroll {
+          flex: 1;
+          overflow: auto;
+          padding: 24px 12px 48px;
+        }
+        .paper {
+          background: #fff;
+          color: #171717;
+          width: min(794px, 100%);
+          margin: 0 auto;
+          padding: clamp(22px, 6vw, 56px);
+          box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+          font: 400 13.5px/1.55 var(--body);
+        }
+        .ph {
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-start;
+          gap: 16px;
+        }
+        .lg {
+          width: 40px;
+          height: 40px;
+          flex: none;
+        }
+        .paper h1 {
+          font: 700 22px var(--head);
+          margin: 0 0 2px;
+        }
+        .paper .ps {
+          color: #666;
+          font-size: 12px;
+          margin: 0 0 20px;
+        }
+        .paper h2 {
+          font: 700 14px var(--head);
+          margin: 22px 0 8px;
+          padding-bottom: 4px;
+          border-bottom: 1.5px solid #171717;
+        }
+        .paper table {
+          width: 100%;
+          border-collapse: collapse;
+        }
+        .paper td {
+          border: 1px solid #d4d4cc;
+          padding: 7px 10px;
+          vertical-align: top;
+          white-space: pre-wrap;
+          overflow-wrap: anywhere;
+        }
+        .paper td:first-child {
+          width: 32%;
+          background: #f2f2ec;
+          font-weight: 600;
+        }
+        .paper .ft {
+          margin-top: 28px;
+          font-size: 11px;
+          color: #777;
+          border-top: 1px solid #ddd;
+          padding-top: 8px;
+        }
+        @media print {
+          .layout,
+          header,
+          .rekap,
+          .toast {
+            display: none !important;
+          }
+          .pv {
+            position: static;
+            background: #fff;
+            display: block;
+          }
+          .pvbar {
+            display: none;
+          }
+          .pvscroll {
+            overflow: visible;
+            padding: 0;
+          }
+          .paper {
+            box-shadow: none;
+            width: auto;
+            padding: 0;
+          }
+        }
+        .toast {
+          position: fixed;
+          left: 50%;
+          bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+          transform: translate(-50%, 30px);
+          background: var(--ink);
+          color: #fff;
+          padding: 12px 22px;
+          border-radius: 999px;
+          border: 2px solid var(--lemon);
+          opacity: 0;
+          pointer-events: none;
+          transition: all 0.3s;
+          z-index: 5;
+        }
+        .toast.show {
+          opacity: 1;
+          transform: translate(-50%, 0);
+        }
+        @media (max-width: 900px) {
+          .layout {
+            grid-template-columns: 1fr;
+          }
+          .list {
+            position: static;
+            max-height: none;
+          }
+          .grid,
+          .two {
+            grid-template-columns: 1fr;
+          }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          * {
+            transition: none !important;
+          }
+        }
+      </style>
+      <header>
+        <div class="top">
+          <div>
+            <h1>Panel TA: Konseling Kerja</h1>
+            <small>Pengajuan, catatan sesi, dan rekapan</small>
+          </div>
+          <span class="tag">TAMPILAN EDITOR TA</span>
+        </div>
+        <div class="tabs" role="tablist">
+          <button type="button" class="on" data-v="kasus" role="tab">
+            Kasus</button
+          ><button type="button" data-v="rekap" role="tab">Rekapan</button>
+        </div>
+      </header>
+
+      <div class="layout" id="v-kasus">
+        <section class="panel list" aria-label="Daftar pengajuan">
+          <h2>Pengajuan</h2>
+          <button type="button" class="addbtn" id="add">
+            + Tambah pengajuan
+          </button>
+          <div class="stats" id="stats"></div>
+          <div id="items"></div>
+        </section>
+        <section class="panel detail" id="detail" aria-live="polite"></section>
+      </div>
+
+      <div class="rekap" id="v-rekap" hidden></div>
+      <div class="toast" id="toast" role="status"></div>
+    </template>
+
+    <script>
+      var KEY = "hc-konseling-demo";
+      window.HCStore = {
+        data: [],
+        refresh: null,
+        save: function () {
+          try {
+            localStorage.setItem(KEY, JSON.stringify(this.data));
+          } catch (e) {}
+        },
+        add: function (r) {
+          this.data.unshift(r);
+          this.save();
+          badge();
+        },
+        seq: 0,
+        nextKode: function () {
+          var n = Math.max(this.seq, this.data.length) + 1;
+          this.seq = n;
+          try {
+            localStorage.setItem("hc-konseling-seq", String(n));
+          } catch (e) {}
+          var t = new Date();
+          return (
+            "HC-" +
+            String(n).padStart(3, "0") +
+            String(t.getMonth() + 1).padStart(2, "0") +
+            String(t.getFullYear()).slice(-2)
+          );
+        },
+        reset: function () {
+          this.seq = 0;
+          try {
+            localStorage.setItem("hc-konseling-seq", "0");
+          } catch (e) {}
+        },
+      };
+      try {
+        window.HCStore.seq = +localStorage.getItem("hc-konseling-seq") || 0;
+      } catch (e) {}
+      try {
+        window.HCStore.data =
+          JSON.parse(localStorage.getItem(KEY) || "[]") || [];
+      } catch (e) {
+        window.HCStore.data = [];
+      }
+      var authed = false;
+      try {
+        authed = sessionStorage.getItem("hc-auth") === "1";
+      } catch (e) {}
+      function badge() {
+        var c = document.getElementById("cnt");
+        c.textContent = window.HCStore.data.length;
+        c.hidden = !authed;
+      }
+      function initKar(root) {
+        (function () {
+          var $ = function (id) {
+            return root.getElementById(id);
+          };
+          var steps = [].slice.call(root.querySelectorAll(".step")),
+            nodes = [].slice.call(root.querySelectorAll(".node"));
+          var f = $("f"),
+            cur = -1;
+
+          steps.forEach(function (s, i) {
+            var h = document.createElement("div");
+            h.innerHTML =
+              '<div class="crumb">Langkah ' +
+              (i + 1) +
+              " dari " +
+              steps.length +
+              "</div><h2>" +
+              s.dataset.title +
+              "</h2>" +
+              (s.dataset.sub
+                ? '<p class="sub">' + s.dataset.sub + "</p>"
+                : '<div style="height:24px"></div>');
+            s.insertBefore(h, s.firstChild);
+          });
+
+          var d = new Date();
+          d.setDate(d.getDate() + 1);
+          var iso =
+            d.getFullYear() +
+            "-" +
+            String(d.getMonth() + 1).padStart(2, "0") +
+            "-" +
+            String(d.getDate()).padStart(2, "0");
+          $("tgl").min = iso;
+          $("cerita").addEventListener("input", function () {
+            $("cnt").textContent = this.value.length;
+          });
+
+          function checked(n) {
+            return root.querySelector("input[name=" + n + "]:checked");
+          }
+          function mark(el, bad) {
+            var fld = el.closest(".field");
+            if (fld) fld.classList.toggle("bad", bad);
+            return !bad;
+          }
+          function jabatanVal() {
+            var j = checked("jabatan");
+            if (!j) return "";
+            return j.value === "Lainnya"
+              ? $("jabatanLain").value.trim()
+              : j.value;
+          }
+          f.addEventListener("change", function (e) {
+            if (e.target.name === "jabatan") {
+              $("other").classList.toggle("show", e.target.value === "Lainnya");
+              if (e.target.value === "Lainnya") $("jabatanLain").focus();
+            }
+          });
+
+          function validate(i) {
+            var ok = true;
+            if (i === 1) {
+              ok = mark($("nama"), $("nama").value.trim().length < 3) & ok;
+              ok =
+                mark(
+                  $("wa"),
+                  !/^(\+62|62|0)8[0-9]{8,11}$/.test(
+                    $("wa").value.replace(/[\s-]/g, ""),
+                  ),
+                ) & ok;
+              ok =
+                mark(
+                  root.querySelector("input[name=brand]"),
+                  !checked("brand"),
+                ) & ok;
+              ok = mark($("jabMsg"), !jabatanVal()) & ok;
+            }
+            if (i === 2) {
+              ok = mark($("fTopik"), !checked("topik")) & ok;
+              ok = mark($("cerita"), $("cerita").value.trim().length < 5) & ok;
+              ok = mark($("harap"), $("harap").value.trim().length < 5) & ok;
+            }
+            if (i === 3) {
+              ok = mark($("tgl"), !$("tgl").value || $("tgl").value < iso) & ok;
+              ok = mark($("fWaktu"), !checked("waktu")) & ok;
+            }
+            if (i === 0) ok = mark($("setuju"), !$("setuju").checked);
+            return ok;
+          }
+          function recheck(e) {
+            var fld = e.target.closest(".field");
+            if (fld && fld.classList.contains("bad")) validate(cur);
+          }
+          f.addEventListener("input", recheck);
+          f.addEventListener("change", recheck);
+
+          function fillH() {
+            $("fill").style.height =
+              (cur < 1 ? 0 : nodes[Math.min(cur, nodes.length - 1)].offsetTop) +
+              "px";
+          }
+          function render() {
+            $("home").classList.toggle("show", cur < 0);
+            f.hidden = cur < 0;
+            steps.forEach(function (s, i) {
+              s.classList.toggle("show", i === cur);
+            });
+            nodes.forEach(function (n, i) {
+              n.classList.toggle("done", i < cur);
+              n.classList.toggle("active", i === cur);
+            });
+            fillH();
+            $("back").textContent = cur === 0 ? "Beranda" : "Kembali";
+            $("next").textContent =
+              cur === steps.length - 1
+                ? "Kirim pengajuan"
+                : cur === 0
+                  ? "Setuju dan lanjut"
+                  : "Lanjut";
+            $("mlabel").textContent =
+              cur < 0
+                ? "Selamat datang"
+                : "Langkah " +
+                  (cur + 1) +
+                  " dari " +
+                  steps.length +
+                  ": " +
+                  steps[cur].dataset.title;
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }
+          $("start").addEventListener("click", function () {
+            cur = 0;
+            render();
+          });
+          $("next").addEventListener("click", function () {
+            if (!validate(cur)) {
+              var b = steps[cur].querySelector(".bad input,.bad textarea");
+              if (b) b.focus();
+              return;
+            }
+            if (cur < steps.length - 1) {
+              cur++;
+              render();
+            } else submit();
+          });
+          $("back").addEventListener("click", function () {
+            cur--;
+            render();
+          });
+          window.addEventListener("resize", fillH);
+
+          function submit() {
+            var topik = [].map
+              .call(
+                root.querySelectorAll("input[name=topik]:checked"),
+                function (x) {
+                  return x.value;
+                },
+              )
+              .join(", ");
+            var tgl = new Date($("tgl").value + "T00:00:00").toLocaleDateString(
+              "id-ID",
+              {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+              },
+            );
+            var rows = [
+              ["Nama", $("nama").value.trim()],
+              ["Brand", checked("brand").value],
+              ["Jabatan", jabatanVal()],
+              ["Topik", topik],
+              ["Jadwal", tgl + ", " + checked("waktu").value.toLowerCase()],
+              ["WhatsApp", $("wa").value],
+            ];
+            var dl = $("ringkas");
+            dl.innerHTML = "";
+            rows.forEach(function (r) {
+              var a = document.createElement("dt");
+              a.textContent = r[0];
+              var b = document.createElement("dd");
+              b.textContent = r[1];
+              dl.appendChild(a);
+              dl.appendChild(b);
+            });
+            $("dn").textContent = $("nama").value.trim().split(" ")[0];
+            var kode = window.HCStore.nextKode();
+            $("kode").textContent = kode;
+            window.HCStore.add({
+              kode: kode,
+              nama: $("nama").value.trim(),
+              wa: $("wa").value.trim(),
+              brand: checked("brand").value,
+              jabatan: jabatanVal(),
+              topik: [].map.call(
+                root.querySelectorAll("input[name=topik]:checked"),
+                function (x) {
+                  return x.value;
+                },
+              ),
+              ringkasan: $("cerita").value.trim(),
+              harapan: $("harap").value.trim(),
+              tanggal: $("tgl").value,
+              waktu: checked("waktu").value,
+              status: "Baru",
+              riwayat: [],
+            });
+            f.hidden = true;
+            $("done").classList.add("show");
+            nodes.forEach(function (n) {
+              n.classList.remove("active");
+              n.classList.add("done");
+            });
+            $("fill").style.height = nodes[nodes.length - 1].offsetTop + "px";
+            $("mlabel").textContent = "Pengajuan selesai";
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }
+          $("ulang").addEventListener("click", function () {
+            f.reset();
+            $("cnt").textContent = "0";
+            $("other").classList.remove("show");
+            cur = -1;
+            $("done").classList.remove("show");
+            render();
+          });
+          render();
+        })();
+      }
+      function initHC(root) {
+        (function () {
+          var $ = function (id) {
+            return root.getElementById(id);
+          };
+          var esc = function (t) {
+            return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) {
+              return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[
+                c
+              ];
+            });
+          };
+          var STATUS = [
+            "Baru",
+            "Dijadwalkan",
+            "Berjalan",
+            "Selesai",
+            "Dirujuk",
+          ];
+          var BRANDS = ["Selalu Teh", "Selkop", "tokokopidonat", "Head Office"];
+          var TOPIK = [
+            "Kendala pekerjaan/beban kerja",
+            "Hubungan dengan atasan/rekan kerja",
+            "Motivasi dan semangat kerja",
+            "Masalah pribadi yang memengaruhi pekerjaan",
+            "Pengembangan karir",
+            "Lainnya",
+          ];
+          var data = window.HCStore.data,
+            sel = null,
+            filter = "Semua",
+            view = "kasus",
+            resetArmed = false;
+          var openMenu = null,
+            armedDel = null;
+          var CATATAN = [
+            "Permasalahan utama",
+            "Kronologi singkat",
+            "Dampak terhadap pekerjaan",
+            "Upaya yang telah dilakukan",
+            "Harapan dan kebutuhan dukungan karyawan",
+          ];
+          var CATPH = [
+            "Ringkasan persoalan yang disampaikan karyawan",
+            "Bagaimana dan kapan masalah muncul",
+            "Pengaruh terhadap kinerja, hubungan kerja, operasional, dan lainnya",
+            "Langkah penyelesaian kasus yang dilakukan oleh karyawan",
+            "Output dan bantuan yang ingin dicapai oleh karyawan",
+          ];
+          var TL = [
+            "Sesi selesai, tidak memerlukan tindak lanjut",
+            "Memerlukan sesi konseling lanjutan",
+            "Memerlukan rencana tindak lanjut",
+            "Memerlukan rujukan atau penanganan khusus",
+          ];
+          function jenisForm() {
+            return '<div class="field full"><label class="l">Jenis sesi</label><div class="checks"><label class="check"><input type="radio" name="jenis" value="Pertama"><span>Pertama</span></label><label class="check"><input type="radio" name="jenis" value="Lanjutan"><span>Lanjutan</span></label></div><div class="msg" id="mJ">Pilih jenis sesi.</div><div class="field dsc" id="dJ" style="margin:12px 0 0"><label class="l" for="jd">Deskripsi sesi lanjutan</label><textarea id="jd" maxlength="500" placeholder="Jelaskan konteks sesi lanjutan, misalnya hasil sesi sebelumnya dan yang ingin dibahas lagi."></textarea><div class="msg">Isi deskripsi sesi lanjutan.</div></div></div>';
+          }
+          function catForm() {
+            return (
+              '<div class="field full"><label class="l">Catatan sesi</label><div class="catlist">' +
+              CATATAN.map(function (c, i) {
+                return (
+                  '<div class="field" style="margin-bottom:16px"><label class="l" for="c' +
+                  i +
+                  '">' +
+                  c +
+                  '</label><textarea id="c' +
+                  i +
+                  '" maxlength="500" placeholder="' +
+                  CATPH[i] +
+                  '"></textarea><div class="msg">Penjelasan minimal beberapa kata.</div></div>'
+                );
+              }).join("") +
+              '</div><div class="msg" id="mC">Isi minimal satu poin catatan sesi.</div><p class="hint">Cukup ringkasan pembahasan. Hindari menulis diagnosis atau label psikologis.</p></div>'
+            );
+          }
+          function tlForm() {
+            return (
+              '<div class="field full"><label class="l">Kesepakatan tindak lanjut</label><div class="checks">' +
+              TL.map(function (t, i) {
+                return (
+                  '<label class="check"><input type="checkbox" name="tl" value="' +
+                  t +
+                  '" data-t="' +
+                  i +
+                  '"><span>' +
+                  t +
+                  "</span></label>"
+                );
+              }).join("") +
+              '</div><div class="msg" id="mT">Pilih minimal satu kesepakatan tindak lanjut.</div><div class="field dsc" id="dR" style="margin:12px 0 0"><label class="l" for="rd">Catatan lanjutan untuk rujukan atau penanganan khusus</label><textarea id="rd" maxlength="800" placeholder="Pihak yang dituju, alasan, langkah yang disepakati, dan tenggatnya."></textarea><div class="msg">Isi catatan lanjutan untuk rujukan.</div></div></div>'
+            );
+          }
+          function catHtml(r) {
+            if (Array.isArray(r.catatan))
+              return (
+                '<p><b>Catatan sesi</b></p><ul class="cl">' +
+                r.catatan
+                  .map(function (c) {
+                    return (
+                      "<li><b>" + esc(c.k) + ":</b> " + esc(c.teks) + "</li>"
+                    );
+                  })
+                  .join("") +
+                "</ul>"
+              );
+            return r.catatan
+              ? "<p><b>Catatan:</b> " + esc(r.catatan) + "</p>"
+              : "";
+          }
+          function tlHtml(r) {
+            if (Array.isArray(r.tl))
+              return (
+                '<p><b>Tindak lanjut</b></p><ul class="cl">' +
+                r.tl
+                  .map(function (t) {
+                    return "<li>" + esc(t) + "</li>";
+                  })
+                  .join("") +
+                "</ul>" +
+                (r.rujukDetail
+                  ? "<p><b>Catatan lanjutan:</b> " + esc(r.rujukDetail) + "</p>"
+                  : "")
+              );
+            return r.sepakat
+              ? "<p><b>Kesepakatan:</b> " + esc(r.sepakat) + "</p>"
+              : "";
+          }
+          function save() {
+            window.HCStore.save();
+          }
+          function toast(t) {
+            var e = $("toast");
+            e.textContent = t;
+            e.classList.add("show");
+            setTimeout(function () {
+              e.classList.remove("show");
+            }, 2600);
+          }
+          function fmt(iso) {
+            if (!iso) return "-";
+            return new Date(iso + "T00:00:00").toLocaleDateString("id-ID", {
+              day: "numeric",
+              month: "short",
+              year: "numeric",
+            });
+          }
+          function find(k) {
+            return data.filter(function (x) {
+              return x.kode === k;
+            })[0];
+          }
+
+          var TOOLS =
+            '<button type="button" class="ico" data-act="print" title="Cetak / pratinjau cetak" aria-label="Cetak atau pratinjau cetak"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6"/><path d="M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><path d="M7 14h10v7H7z"/></svg></button><button type="button" class="ico" data-act="pdf" title="Unduh PDF" aria-label="Unduh PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg><span>PDF</span></button><button type="button" class="ico" data-act="docx" title="Unduh Word" aria-label="Unduh Word"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg><span>Word</span></button>';
+          var LOGO =
+            "data:image/png;base64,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";
+          window.LOGO_URI = LOGO;
+          var DL = null;
+          try {
+            if (window.claude && window.claude.use)
+              window.claude
+                .use("downloads")
+                .then(function (x) {
+                  DL = x;
+                })
+                .catch(function () {});
+          } catch (err) {}
+          function fmtL(iso) {
+            return iso
+              ? new Date(iso + "T00:00:00").toLocaleDateString("id-ID", {
+                  day: "numeric",
+                  month: "long",
+                  year: "numeric",
+                })
+              : "-";
+          }
+          function lat(t) {
+            return String(t)
+              .replace(/[\u2018\u2019]/g, "'")
+              .replace(/[\u201C\u201D]/g, '"')
+              .replace(/[\u2013\u2014]/g, "-")
+              .replace(/[^\x09\x0A\x20-\x7E\xA0-\xFF]/g, "?");
+          }
+          function model(d) {
+            var S = [];
+            S.push({
+              h: "Data karyawan",
+              kv: [
+                ["Kode pengajuan", d.kode],
+                ["Nama", d.nama],
+                ["Brand", d.brand],
+                ["Jabatan", d.jabatan],
+                ["WhatsApp", d.wa || "-"],
+                ["Status kasus", d.status],
+              ],
+            });
+            S.push({
+              h: "Pengajuan konseling",
+              kv: [
+                ["Jadwal diminta", fmtL(d.tanggal) + ", " + d.waktu],
+                ["Topik", d.topik.join("\n")],
+                ["Ringkasan", d.ringkasan || "-"],
+                ["Harapan dari sesi", d.harapan || "-"],
+              ],
+            });
+            if (!d.riwayat.length)
+              S.push({
+                h: "Riwayat sesi",
+                kv: [["Keterangan", "Belum ada sesi tercatat."]],
+              });
+            d.riwayat.forEach(function (r, i) {
+              var kv = [
+                ["Tanggal sesi", fmtL(r.tgl)],
+                ["Konselor", r.konselor],
+              ];
+              if (r.jenis) kv.push(["Jenis sesi", r.jenis]);
+              if (r.jenisDesk)
+                kv.push(["Deskripsi sesi lanjutan", r.jenisDesk]);
+              if (Array.isArray(r.catatan))
+                r.catatan.forEach(function (c) {
+                  kv.push([c.k, c.teks]);
+                });
+              else if (r.catatan) kv.push(["Catatan sesi", r.catatan]);
+              if (Array.isArray(r.tl))
+                kv.push(["Kesepakatan tindak lanjut", r.tl.join("\n")]);
+              else if (r.sepakat) kv.push(["Kesepakatan", r.sepakat]);
+              if (r.rujukDetail)
+                kv.push(["Catatan lanjutan (rujukan)", r.rujukDetail]);
+              if (r.next) kv.push(["Sesi berikutnya", fmtL(r.next)]);
+              kv.push(["Status setelah sesi", r.status]);
+              S.push({ h: "Sesi " + (i + 1), kv: kv });
+            });
+            return {
+              title: "Formulir Konseling Kerja",
+              sub: new Date().toLocaleDateString("id-ID", {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+              }),
+              sections: S,
+            };
+          }
+          function pvHtml(m) {
+            return (
+              '<div class="ph"><div><h1>' +
+              esc(m.title) +
+              '</h1><p class="ps">' +
+              esc(m.sub) +
+              '</p></div><img class="lg" src="' +
+              LOGO +
+              '" alt="Logo Foodinesia"></div>' +
+              m.sections
+                .map(function (s) {
+                  return (
+                    "<h2>" +
+                    esc(s.h) +
+                    "</h2><table>" +
+                    s.kv
+                      .map(function (r) {
+                        return (
+                          "<tr><td>" +
+                          esc(r[0]) +
+                          "</td><td>" +
+                          esc(r[1]) +
+                          "</td></tr>"
+                        );
+                      })
+                      .join("") +
+                    "</table>"
+                  );
+                })
+                .join("") +
+              '<div class="ft">Dokumen ini berisi informasi rahasia. Akses dibatasi sesuai ketentuan penanganan konseling kerja.</div>'
+            );
+          }
+          function closePv() {
+            var w = root.getElementById("pvhost");
+            if (w) w.remove();
+          }
+          function openPv(d) {
+            closePv();
+            var w = document.createElement("div");
+            w.id = "pvhost";
+            w.innerHTML =
+              '<div class="pv" role="dialog" aria-label="Pratinjau cetak"><div class="pvbar"><strong>Pratinjau cetak</strong><div class="pvbtn"><button type="button" data-act="doprint">Cetak</button><button type="button" data-act="pdf">Unduh PDF</button><button type="button" data-act="docx">Unduh Word</button><button type="button" data-act="closepv">Tutup</button></div></div><div class="pvscroll"><div class="paper">' +
+              pvHtml(model(d)) +
+              "</div></div></div>";
+            root.appendChild(w);
+          }
+          function safeName(d) {
+            return (
+              "Konseling-" +
+              d.kode +
+              "-" +
+              String(d.nama)
+                .replace(/[^A-Za-z0-9]+/g, "-")
+                .replace(/^-|-$/g, "")
+            );
+          }
+          function fileSave(fn, data) {
+            if (!DL) {
+              toast("Unduhan belum tersedia di tampilan ini");
+              return;
+            }
+            DL.save({ filename: fn, data: data })
+              .then(function () {
+                toast("File disimpan");
+              })
+              .catch(function (err) {
+                if (err && err.code === "declined") return;
+                toast(
+                  "File belum tersimpan (" +
+                    ((err && err.code) || "gagal") +
+                    ")",
+                );
+              });
+          }
+          function mkPdf(d) {
+            var J = window.jspdf && window.jspdf.jsPDF;
+            if (!J) return null;
+            var m = model(d),
+              doc = new J({ unit: "pt", format: "a4" }),
+              W = 595.28,
+              H = 841.89,
+              M = 48,
+              y = M,
+              LW = 140,
+              VW = W - 2 * M - LW - 8;
+            function need(h) {
+              if (y + h > H - M - 10) {
+                doc.addPage();
+                y = M;
+              }
+            }
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(18);
+            doc.setTextColor(23);
+            doc.text(lat(m.title), M, y + 14);
+            y += 24;
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(9);
+            doc.setTextColor(110);
+            doc.text(lat(m.sub), M, y + 8);
+            y += 26;
+            try {
+              doc.addImage(LOGO, "PNG", W - M - 40, M - 2, 40, 40);
+            } catch (err) {}
+            m.sections.forEach(function (s) {
+              need(60);
+              doc.setFont("helvetica", "bold");
+              doc.setFontSize(12);
+              doc.setTextColor(23);
+              doc.text(lat(s.h), M, y + 10);
+              y += 16;
+              doc.setDrawColor(23);
+              doc.setLineWidth(1);
+              doc.line(M, y, W - M, y);
+              y += 6;
+              s.kv.forEach(function (r) {
+                doc.setFont("helvetica", "normal");
+                doc.setFontSize(10.5);
+                var L = doc.splitTextToSize(lat(r[1]), VW),
+                  LL = doc.splitTextToSize(lat(r[0]), LW - 8);
+                var h = Math.max(L.length, LL.length) * 13 + 10;
+                need(h);
+                doc.setFont("helvetica", "bold");
+                doc.setFontSize(9.5);
+                doc.setTextColor(90);
+                doc.text(LL, M, y + 13);
+                doc.setFont("helvetica", "normal");
+                doc.setFontSize(10.5);
+                doc.setTextColor(23);
+                doc.text(L, M + LW + 8, y + 13);
+                y += h;
+                doc.setDrawColor(210);
+                doc.setLineWidth(0.5);
+                doc.line(M, y - 4, W - M, y - 4);
+              });
+              y += 10;
+            });
+            var n = doc.getNumberOfPages();
+            for (var p = 1; p <= n; p++) {
+              doc.setPage(p);
+              doc.setFont("helvetica", "normal");
+              doc.setFontSize(8);
+              doc.setTextColor(120);
+              doc.text(
+                "Dokumen bersifat rahasia | Halaman " + p + " dari " + n,
+                M,
+                H - 26,
+              );
+            }
+            return doc.output("blob");
+          }
+          function mkDocx(d) {
+            if (!window.JSZip) return Promise.reject();
+            var m = model(d);
+            function x(t) {
+              return String(t)
+                .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+            }
+            function run(t, o) {
+              o = o || {};
+              var rp =
+                (o.b ? "<w:b/>" : "") +
+                (o.c ? '<w:color w:val="' + o.c + '"/>' : "") +
+                '<w:sz w:val="' +
+                (o.sz || 21) +
+                '"/>';
+              return (
+                "<w:r><w:rPr>" +
+                rp +
+                "</w:rPr>" +
+                String(t)
+                  .split("\n")
+                  .map(function (l) {
+                    return '<w:t xml:space="preserve">' + x(l) + "</w:t>";
+                  })
+                  .join("<w:br/>") +
+                "</w:r>"
+              );
+            }
+            function para(t, o, sp) {
+              o = o || {};
+              sp = sp || [0, 0];
+              return (
+                "<w:p><w:pPr>" +
+                (o.line
+                  ? '<w:pBdr><w:bottom w:val="single" w:sz="8" w:space="2" w:color="171717"/></w:pBdr>'
+                  : "") +
+                '<w:spacing w:before="' +
+                sp[0] +
+                '" w:after="' +
+                sp[1] +
+                '"/></w:pPr>' +
+                run(t, o) +
+                "</w:p>"
+              );
+            }
+            function cell(w, t, o, fill) {
+              return (
+                '<w:tc><w:tcPr><w:tcW w:w="' +
+                w +
+                '" w:type="dxa"/>' +
+                (fill
+                  ? '<w:shd w:val="clear" w:color="auto" w:fill="' +
+                    fill +
+                    '"/>'
+                  : "") +
+                "</w:tcPr>" +
+                para(t, o) +
+                "</w:tc>"
+              );
+            }
+            var bd = ["top", "left", "bottom", "right", "insideH", "insideV"]
+              .map(function (k) {
+                return (
+                  "<w:" +
+                  k +
+                  ' w:val="single" w:sz="4" w:space="0" w:color="BBBBB4"/>'
+                );
+              })
+              .join("");
+            var logo =
+              '<w:p><w:pPr><w:spacing w:before="0" w:after="0"/><w:jc w:val="right"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="468000" cy="468000"/><wp:docPr id="1" name="Logo Foodinesia"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="logo.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdLogo"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="468000" cy="468000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
+            var body =
+              '<w:tbl><w:tblPr><w:tblW w:w="9000" w:type="dxa"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="7500"/><w:gridCol w:w="1500"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w="7500" w:type="dxa"/></w:tcPr>' +
+              para(m.title, { b: 1, sz: 36 }, [0, 40]) +
+              para(m.sub, { c: "6E6E6E", sz: 18 }, [0, 120]) +
+              '</w:tc><w:tc><w:tcPr><w:tcW w:w="1500" w:type="dxa"/></w:tcPr>' +
+              logo +
+              "</w:tc></w:tr></w:tbl>" +
+              para("", {}, [0, 160]);
+            m.sections.forEach(function (s) {
+              body += para(s.h, { b: 1, sz: 26, line: 1 }, [240, 120]);
+              body +=
+                '<w:tbl><w:tblPr><w:tblW w:w="9000" w:type="dxa"/><w:tblBorders>' +
+                bd +
+                '</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="60" w:type="dxa"/><w:left w:w="100" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="2800"/><w:gridCol w:w="6200"/></w:tblGrid>' +
+                s.kv
+                  .map(function (r) {
+                    return (
+                      "<w:tr>" +
+                      cell(2800, r[0], { b: 1, sz: 20 }, "F2F2EC") +
+                      cell(6200, r[1], { sz: 21 }) +
+                      "</w:tr>"
+                    );
+                  })
+                  .join("") +
+                "</w:tbl>" +
+                para("", {}, [0, 60]);
+            });
+            body += para(
+              "Dokumen ini berisi informasi rahasia. Akses dibatasi sesuai ketentuan penanganan konseling kerja.",
+              { c: "777777", sz: 18 },
+              [200, 0],
+            );
+            var xml =
+              '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>' +
+              body +
+              '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>';
+            var z = new JSZip();
+            z.file(
+              "[Content_Types].xml",
+              '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+              { createFolders: false },
+            );
+            z.file(
+              "_rels/.rels",
+              '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
+              { createFolders: false },
+            );
+            z.file("word/document.xml", xml, { createFolders: false });
+            z.file(
+              "word/_rels/document.xml.rels",
+              '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdLogo" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/logo.png"/></Relationships>',
+              { createFolders: false },
+            );
+            z.file("word/media/logo.png", LOGO.split(",")[1], {
+              base64: true,
+              createFolders: false,
+            });
+            return z.generateAsync({ type: "blob" });
+          }
+          function doAct(a) {
+            var d = find(sel);
+            if (!d) return;
+            if (a === "print") openPv(d);
+            else if (a === "closepv") closePv();
+            else if (a === "doprint") {
+              try {
+                window.print();
+              } catch (err) {
+                toast(
+                  "Cetak belum bisa dari sini. Gunakan Unduh PDF lalu cetak.",
+                );
+              }
+            } else if (a === "pdf") {
+              var b = mkPdf(d);
+              if (!b) {
+                toast("Pustaka PDF belum termuat, coba lagi sebentar");
+                return;
+              }
+              fileSave(safeName(d) + ".pdf", b);
+            } else if (a === "docx") {
+              mkDocx(d).then(
+                function (b) {
+                  fileSave(safeName(d) + ".docx", b);
+                },
+                function () {
+                  toast("Gagal membuat file Word");
+                },
+              );
+            }
+          }
+          document.addEventListener("keydown", function (e) {
+            if (e.key === "Escape") closePv();
+          });
+          function renderList() {
+            var counts = { Semua: data.length };
+            STATUS.forEach(function (s) {
+              counts[s] = data.filter(function (d) {
+                return d.status === s;
+              }).length;
+            });
+            $("stats").innerHTML = data.length
+              ? ["Semua"]
+                  .concat(STATUS)
+                  .map(function (s) {
+                    return (
+                      '<button type="button" data-f="' +
+                      s +
+                      '" class="' +
+                      (s === filter ? "on" : "") +
+                      '">' +
+                      s +
+                      " " +
+                      counts[s] +
+                      "</button>"
+                    );
+                  })
+                  .join("")
+              : "";
+            var rows = data.filter(function (d) {
+              return filter === "Semua" || d.status === filter;
+            });
+            $("items").innerHTML = rows.length
+              ? rows
+                  .map(function (d) {
+                    return (
+                      '<div class="iw"><button type="button" class="item' +
+                      (d.kode === sel ? " on" : "") +
+                      '" data-k="' +
+                      d.kode +
+                      '"><div class="r1"><b>' +
+                      esc(d.nama) +
+                      '</b><span class="pill s-' +
+                      d.status +
+                      '">' +
+                      d.status +
+                      '</span></div><div class="r2">' +
+                      esc(d.brand) +
+                      " · " +
+                      esc(d.jabatan) +
+                      " · " +
+                      esc(d.kode) +
+                      "</div></button>" +
+                      '<button type="button" class="dots" data-m="' +
+                      d.kode +
+                      '" aria-label="Opsi untuk ' +
+                      esc(d.nama) +
+                      '" aria-haspopup="menu" aria-expanded="' +
+                      (openMenu === d.kode) +
+                      '"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>' +
+                      (openMenu === d.kode
+                        ? '<div class="menu" role="menu"><button type="button" role="menuitem" data-del="' +
+                          d.kode +
+                          '">' +
+                          (armedDel === d.kode
+                            ? "Klik lagi untuk menghapus"
+                            : "Hapus pengajuan") +
+                          "</button></div>"
+                        : "") +
+                      "</div>"
+                    );
+                  })
+                  .join("")
+              : '<p class="empty">' +
+                (data.length
+                  ? "Tidak ada kasus dengan status ini."
+                  : "Belum ada pengajuan. Isi lewat tampilan Karyawan di bagian atas, atau klik Tambah pengajuan.") +
+                "</p>";
+          }
+
+          function newForm() {
+            return (
+              '<h2>Pengajuan baru</h2><p class="hint" style="margin:0 0 18px">Meniru isi form registrasi karyawan. Untuk demo, pakai data contoh, bukan data asli karyawan.</p>' +
+              '<form id="nf" novalidate><div class="grid">' +
+              '<div class="field"><label class="l" for="n1">Nama lengkap</label><input type="text" id="n1"><div class="msg">Isi nama lengkap.</div></div>' +
+              '<div class="field"><label class="l" for="n2">Nomor WhatsApp</label><input type="tel" id="n2" placeholder="08xxxxxxxxxx"></div>' +
+              '<div class="field"><label class="l" for="n3">Brand</label><select id="n3"><option value="">Pilih</option>' +
+              BRANDS.map(function (b) {
+                return "<option>" + b + "</option>";
+              }).join("") +
+              '</select><div class="msg">Pilih brand.</div></div>' +
+              '<div class="field"><label class="l" for="n4">Jabatan</label><input type="text" id="n4" list="jl" placeholder="Pilih atau ketik sendiri"><datalist id="jl"><option>Head Store</option><option>Ass. Head Store</option><option>Store Manager</option><option>SPV</option><option>Crew Outlet</option></datalist><div class="msg">Isi jabatan.</div></div>' +
+              '<div class="field full" id="ft"><label class="l">Apa yang ingin dikonsultasikan?</label><div class="checks">' +
+              TOPIK.map(function (t) {
+                return (
+                  '<label class="check"><input type="checkbox" name="tp" value="' +
+                  t +
+                  '"><span>' +
+                  t +
+                  "</span></label>"
+                );
+              }).join("") +
+              '</div><div class="msg">Pilih minimal satu topik.</div></div>' +
+              '<div class="field full"><label class="l" for="n5">Ringkasan singkat</label><textarea id="n5" maxlength="1000"></textarea></div>' +
+              '<div class="field full"><label class="l" for="n6">Harapan dari sesi</label><textarea id="n6" maxlength="300"></textarea></div>' +
+              '<div class="field"><label class="l" for="n7">Tanggal diminta</label><input type="date" id="n7"></div>' +
+              '<div class="field"><label class="l" for="n8">Waktu</label><select id="n8"><option>Pagi</option><option>Siang</option><option>Sore</option><option>Menyesuaikan jadwal shift/kerja</option></select></div>' +
+              '</div><button type="submit" class="main">Simpan pengajuan</button></form>'
+            );
+          }
+
+          function renderDetail() {
+            var el = $("detail");
+            if (sel === "__new") {
+              el.innerHTML = newForm();
+              return;
+            }
+            var d = find(sel);
+            if (!d) {
+              el.innerHTML =
+                '<p class="empty">' +
+                (data.length
+                  ? "Pilih satu pengajuan di daftar."
+                  : "Mulai dengan menambah pengajuan pertama. Setelah itu kamu bisa mencatat sesi dan melihat rekapannya di tab Rekapan.") +
+                "</p>";
+              return;
+            }
+            var hist = d.riwayat.length
+              ? '<ul class="hist">' +
+                d.riwayat
+                  .map(function (r, i) {
+                    return (
+                      '<li><div class="h"><span>Sesi ' +
+                      (i + 1) +
+                      (r.jenis ? " (" + esc(r.jenis) + ")" : "") +
+                      " · " +
+                      fmt(r.tgl) +
+                      " · " +
+                      esc(r.konselor) +
+                      '</span><span class="pill s-' +
+                      r.status +
+                      '">' +
+                      r.status +
+                      "</span></div>" +
+                      (r.jenisDesk
+                        ? "<p><b>Deskripsi sesi lanjutan:</b> " +
+                          esc(r.jenisDesk) +
+                          "</p>"
+                        : "") +
+                      catHtml(r) +
+                      tlHtml(r) +
+                      (r.next
+                        ? "<p><b>Sesi berikutnya:</b> " + fmt(r.next) + "</p>"
+                        : "") +
+                      "</li>"
+                    );
+                  })
+                  .join("") +
+                "</ul>"
+              : '<p class="hint" style="margin:0">Belum ada sesi tercatat.</p>';
+            el.innerHTML =
+              '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h2>' +
+              esc(d.nama) +
+              '</h2><div class="tools"><span class="pill s-' +
+              d.status +
+              '">' +
+              d.status +
+              "</span>" +
+              TOOLS +
+              "</div></div>" +
+              '<dl class="meta"><div><dt>Kode</dt><dd>' +
+              esc(d.kode) +
+              "</dd></div><div><dt>Brand</dt><dd>" +
+              esc(d.brand) +
+              "</dd></div><div><dt>Jabatan</dt><dd>" +
+              esc(d.jabatan) +
+              "</dd></div><div><dt>WhatsApp</dt><dd>" +
+              esc(d.wa || "-") +
+              "</dd></div><div><dt>Jadwal diminta</dt><dd>" +
+              fmt(d.tanggal) +
+              ", " +
+              esc(d.waktu.toLowerCase()) +
+              "</dd></div></dl>" +
+              '<div class="quote"><small>Topik</small>' +
+              esc(d.topik.join("; ")) +
+              "</div>" +
+              (d.ringkasan
+                ? '<div class="quote"><small>Ringkasan dari karyawan</small>' +
+                  esc(d.ringkasan) +
+                  "</div>"
+                : "") +
+              (d.harapan
+                ? '<div class="quote"><small>Harapan</small>' +
+                  esc(d.harapan) +
+                  "</div>"
+                : "") +
+              "<hr><h3>Riwayat sesi</h3>" +
+              hist +
+              "<hr><h3>Catat sesi dan tindak lanjut</h3>" +
+              '<form id="tf" novalidate><div class="grid">' +
+              jenisForm() +
+              '<div class="field"><label class="l" for="tglS">Tanggal sesi</label><input type="date" id="tglS"><div class="msg">Isi tanggal sesi.</div></div>' +
+              '<div class="field"><label class="l" for="kons">Konselor</label><input type="text" id="kons" placeholder="Nama konselor TA"><div class="msg">Isi nama konselor.</div></div>' +
+              catForm() +
+              tlForm() +
+              '<div class="field"><label class="l" for="nxt">Sesi berikutnya <span style="font-weight:400;color:var(--muted)">(opsional)</span></label><input type="date" id="nxt"></div>' +
+              '</div><button type="submit" class="main">Simpan catatan</button></form>';
+          }
+
+          function bars(rows, cls) {
+            var max = Math.max.apply(
+              null,
+              rows
+                .map(function (r) {
+                  return r[1];
+                })
+                .concat([1]),
+            );
+            return rows
+              .map(function (r) {
+                return (
+                  '<div class="bar ' +
+                  (cls || "") +
+                  '"><span>' +
+                  esc(r[0]) +
+                  '</span><i><u style="width:' +
+                  (r[1] / max) * 100 +
+                  '%"></u></i><b>' +
+                  r[1] +
+                  "</b></div>"
+                );
+              })
+              .join("");
+          }
+          function renderRekap() {
+            var el = $("v-rekap");
+            var sesi = data.reduce(function (a, d) {
+              return a + d.riwayat.length;
+            }, 0);
+            var aktif = data.filter(function (d) {
+              return (
+                d.status === "Baru" ||
+                d.status === "Dijadwalkan" ||
+                d.status === "Berjalan"
+              );
+            }).length;
+            var done = data.filter(function (d) {
+              return d.status === "Selesai";
+            }).length;
+            var rujuk = data.filter(function (d) {
+              return d.status === "Dirujuk";
+            }).length;
+            if (!data.length) {
+              el.innerHTML =
+                '<div class="panel box"><p class="empty">Rekapan masih kosong. Tambah pengajuan dan catat sesi di tab Kasus, lalu rekapannya muncul di sini otomatis.</p></div>';
+              return;
+            }
+            var perBrand = BRANDS.map(function (b) {
+              return [
+                b,
+                data.filter(function (d) {
+                  return d.brand === b;
+                }).length,
+              ];
+            });
+            var perTopik = TOPIK.map(function (t) {
+              return [
+                t,
+                data.filter(function (d) {
+                  return d.topik.indexOf(t) > -1;
+                }).length,
+              ];
+            });
+            var perStatus = STATUS.map(function (s) {
+              return [
+                s,
+                data.filter(function (d) {
+                  return d.status === s;
+                }).length,
+              ];
+            });
+            var rows = data
+              .map(function (d) {
+                var last = d.riwayat.length
+                  ? d.riwayat[d.riwayat.length - 1]
+                  : null;
+                return (
+                  '<tr class="row" data-k="' +
+                  d.kode +
+                  '"><td>' +
+                  esc(d.kode) +
+                  "</td><td><b>" +
+                  esc(d.nama) +
+                  '</b><br><span style="color:var(--muted)">' +
+                  esc(d.jabatan) +
+                  "</span></td><td>" +
+                  esc(d.brand) +
+                  "</td><td>" +
+                  esc(d.topik.join("; ")) +
+                  "</td><td>" +
+                  d.riwayat.length +
+                  "</td><td>" +
+                  (last ? fmt(last.tgl) : "-") +
+                  "</td><td>" +
+                  (last && last.next ? fmt(last.next) : "-") +
+                  '</td><td><span class="pill s-' +
+                  d.status +
+                  '">' +
+                  d.status +
+                  "</span></td></tr>"
+                );
+              })
+              .join("");
+            el.innerHTML =
+              '<div class="cards"><div class="stat y"><b>' +
+              data.length +
+              '</b><span>Total pengajuan</span></div><div class="stat"><b>' +
+              sesi +
+              '</b><span>Total sesi tercatat</span></div><div class="stat"><b>' +
+              aktif +
+              '</b><span>Kasus aktif</span></div><div class="stat"><b>' +
+              done +
+              '</b><span>Selesai</span></div><div class="stat"><b>' +
+              rujuk +
+              "</b><span>Dirujuk</span></div></div>" +
+              '<div class="two"><div class="panel box"><h3>Per brand</h3>' +
+              bars(perBrand) +
+              '</div><div class="panel box"><h3>Per status</h3>' +
+              bars(perStatus, "p") +
+              "</div></div>" +
+              '<div class="panel box" style="margin-bottom:24px"><h3>Topik yang sering diajukan</h3>' +
+              bars(perTopik) +
+              "</div>" +
+              '<div class="panel box"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px"><h3 style="margin:0">Rekap per kasus</h3><button type="button" class="ghost" id="reset">' +
+              (resetArmed
+                ? "Klik lagi untuk menghapus semua"
+                : "Kosongkan data demo") +
+              '</button></div><div class="tw"><table><thead><tr><th>Kode</th><th>Nama</th><th>Brand</th><th>Topik</th><th>Sesi</th><th>Terakhir</th><th>Berikutnya</th><th>Status</th></tr></thead><tbody>' +
+              rows +
+              "</tbody></table></div>" +
+              '<p class="note">Demo: data tersimpan hanya di browser ini. Versi sungguhan menyimpannya di Google Sheets dengan akses terbatas untuk tim TA.</p></div>';
+          }
+
+          function setView(v) {
+            view = v;
+            $("v-kasus").hidden = v !== "kasus";
+            $("v-rekap").hidden = v !== "rekap";
+            [].forEach.call(
+              root.querySelectorAll(".tabs button"),
+              function (b) {
+                b.classList.toggle("on", b.dataset.v === v);
+              },
+            );
+            if (v === "rekap") renderRekap();
+            window.scrollTo({ top: 0 });
+          }
+          function bad(id, b) {
+            var f = $(id).closest(".field");
+            f.classList.toggle("bad", b);
+            return !b;
+          }
+
+          root.addEventListener("submit", function (e) {
+            e.preventDefault();
+            if (e.target.id === "nf") {
+              var tp = [].map.call(
+                root.querySelectorAll("input[name=tp]:checked"),
+                function (x) {
+                  return x.value;
+                },
+              );
+              var ok = true;
+              ok = bad("n1", $("n1").value.trim().length < 2) & ok;
+              ok = bad("n3", !$("n3").value) & ok;
+              ok = bad("n4", !$("n4").value.trim()) & ok;
+              ok = bad("ft", !tp.length) & ok;
+              if (!ok) {
+                var b = root.querySelector(
+                  ".field.bad input,.field.bad select",
+                );
+                if (b) b.focus();
+                return;
+              }
+              var kode = window.HCStore.nextKode();
+              data.unshift({
+                kode: kode,
+                nama: $("n1").value.trim(),
+                wa: $("n2").value.trim(),
+                brand: $("n3").value,
+                jabatan: $("n4").value.trim(),
+                topik: tp,
+                ringkasan: $("n5").value.trim(),
+                harapan: $("n6").value.trim(),
+                tanggal: $("n7").value,
+                waktu: $("n8").value,
+                status: "Baru",
+                riwayat: [],
+              });
+              save();
+              sel = kode;
+              renderList();
+              renderDetail();
+              toast("Pengajuan tersimpan: " + kode);
+            }
+            if (e.target.id === "tf") {
+              var ok2 = true;
+              ok2 = bad("tglS", !$("tglS").value) & ok2;
+              ok2 = bad("kons", $("kons").value.trim().length < 2) & ok2;
+              var jn = root.querySelector("input[name=jenis]:checked");
+              $("mJ").style.display = jn ? "none" : "block";
+              if (!jn) ok2 = false;
+              if (jn && jn.value === "Lanjutan")
+                ok2 = bad("jd", $("jd").value.trim().length < 5) & ok2;
+              var cs = CATATAN.map(function (c, i) {
+                return { i: i, v: $("c" + i).value.trim() };
+              }).filter(function (x) {
+                return x.v;
+              });
+              $("mC").style.display = cs.length ? "none" : "block";
+              if (!cs.length) ok2 = false;
+              CATATAN.forEach(function (c, i) {
+                var f0 = $("c" + i).closest(".field");
+                if (f0) f0.classList.remove("bad");
+              });
+              cs.forEach(function (x) {
+                ok2 = bad("c" + x.i, x.v.length < 5) & ok2;
+              });
+              var ts = [].filter.call(
+                root.querySelectorAll("input[name=tl]"),
+                function (x) {
+                  return x.checked;
+                },
+              );
+              $("mT").style.display = ts.length ? "none" : "block";
+              if (!ts.length) ok2 = false;
+              var needR = ts.some(function (x) {
+                return x.dataset.t === "3";
+              });
+              if (needR) ok2 = bad("rd", $("rd").value.trim().length < 5) & ok2;
+              if (!ok2) {
+                var b2 = root.querySelector(
+                  ".field.bad textarea,.field.bad input",
+                );
+                if (b2) b2.focus();
+                return;
+              }
+              var st = needR
+                ? "Dirujuk"
+                : ts.some(function (x) {
+                      return x.dataset.t === "1" || x.dataset.t === "2";
+                    })
+                  ? "Berjalan"
+                  : "Selesai";
+              var d = find(sel);
+              d.riwayat.push({
+                tgl: $("tglS").value,
+                konselor: $("kons").value.trim(),
+                jenis: jn.value,
+                jenisDesk: jn.value === "Lanjutan" ? $("jd").value.trim() : "",
+                catatan: cs.map(function (x) {
+                  return { k: CATATAN[x.i], teks: x.v };
+                }),
+                tl: ts.map(function (x) {
+                  return x.value;
+                }),
+                rujukDetail: needR ? $("rd").value.trim() : "",
+                next: $("nxt").value,
+                status: st,
+              });
+              d.status = st;
+              save();
+              renderList();
+              renderDetail();
+              toast("Catatan sesi tersimpan. Status kasus: " + st);
+            }
+          });
+          root.addEventListener("change", function (e) {
+            var t = e.target;
+            if (t.name === "jenis")
+              $("dJ").classList.toggle("show", t.value === "Lanjutan");
+            if (t.name === "tl") {
+              var all = root.querySelectorAll("input[name=tl]");
+              if (t.checked)
+                [].forEach.call(all, function (x) {
+                  if (x !== t && (t.dataset.t === "0" || x.dataset.t === "0"))
+                    x.checked = false;
+                });
+              $("dR").classList.toggle(
+                "show",
+                root.querySelector('input[data-t="3"]').checked,
+              );
+            }
+          });
+          root.addEventListener("click", function (e) {
+            var ac = e.target.closest("[data-act]");
+            if (ac) {
+              doAct(ac.dataset.act);
+              return;
+            }
+            var dt = e.target.closest(".dots"),
+              dl = e.target.closest("[data-del]");
+            if (openMenu && !dt && !dl) {
+              openMenu = null;
+              armedDel = null;
+              renderList();
+            }
+            if (dt) {
+              var k0 = dt.dataset.m;
+              openMenu = openMenu === k0 ? null : k0;
+              armedDel = null;
+              renderList();
+              return;
+            }
+            if (dl) {
+              var k1 = dl.dataset.del;
+              if (armedDel !== k1) {
+                armedDel = k1;
+                renderList();
+                setTimeout(function () {
+                  if (armedDel === k1) {
+                    armedDel = null;
+                    renderList();
+                  }
+                }, 4000);
+                return;
+              }
+              var ix = data.findIndex(function (x) {
+                return x.kode === k1;
+              });
+              if (ix > -1) data.splice(ix, 1);
+              if (sel === k1) sel = null;
+              openMenu = null;
+              armedDel = null;
+              save();
+              renderList();
+              renderDetail();
+              try {
+                badge();
+              } catch (err) {}
+              toast("Pengajuan dihapus");
+              return;
+            }
+            var i = e.target.closest(".item"),
+              s = e.target.closest("[data-f]"),
+              t = e.target.closest(".tabs button"),
+              r = e.target.closest("tr.row");
+            if (i) {
+              sel = i.dataset.k;
+              renderList();
+              renderDetail();
+              if (window.matchMedia("(max-width:900px)").matches)
+                $("detail").scrollIntoView({ behavior: "smooth" });
+            }
+            if (s) {
+              filter = s.dataset.f;
+              renderList();
+            }
+            if (t) setView(t.dataset.v);
+            if (r) {
+              sel = r.dataset.k;
+              setView("kasus");
+              renderList();
+              renderDetail();
+            }
+            if (e.target.closest("#add")) {
+              sel = "__new";
+              renderList();
+              renderDetail();
+              if (window.matchMedia("(max-width:900px)").matches)
+                $("detail").scrollIntoView({ behavior: "smooth" });
+            }
+            if (e.target.id === "reset") {
+              if (!resetArmed) {
+                resetArmed = true;
+                renderRekap();
+                setTimeout(function () {
+                  resetArmed = false;
+                  if (view === "rekap") renderRekap();
+                }, 4000);
+              } else {
+                data.length = 0;
+                window.HCStore.reset();
+                sel = null;
+                filter = "Semua";
+                resetArmed = false;
+                save();
+                renderList();
+                renderDetail();
+                renderRekap();
+                toast("Data demo dikosongkan");
+              }
+            }
+          });
+          window.HCStore.refresh = function () {
+            renderList();
+            renderDetail();
+            if (view === "rekap") renderRekap();
+          };
+          renderList();
+          renderDetail();
+        })();
+      }
+      function mount(id, tpl, fn) {
+        var root = document.getElementById(id).attachShadow({ mode: "open" });
+        root.appendChild(document.getElementById(tpl).content.cloneNode(true));
+        fn(root);
+      }
+      mount("kar", "t-kar", initKar);
+      mount("hc", "t-hc", initHC);
+      badge();
+      function renderGate() {
+        var g = document.getElementById("gate");
+        g.innerHTML =
+          '<div class="gc"><img src="' +
+          (window.LOGO_URI || "") +
+          '" alt="Logo Foodinesia"><h2>Masuk Editor TA</h2><p>Halaman ini khusus tim TA. Masukkan username dan password kamu.</p><form id="gf" novalidate><label for="gu">Username</label><div class="in"><input id="gu" type="text" autocomplete="username"></div><label for="gp">Password</label><div class="in pw"><input id="gp" type="password" autocomplete="current-password"><button type="button" class="eye" id="ge">Lihat</button></div><div class="err" id="gerr" role="alert">Username atau password salah. Coba lagi.</div><button type="submit" class="go">Masuk</button></form><div class="hint"><b>Akun demo:</b> username <b>admin.ta</b> dan password <b>Foodinesia2026</b></div></div>';
+      }
+      function show(m) {
+        var gate = m === "hc" && !authed;
+        document.getElementById("kar").hidden = m !== "kar";
+        document.getElementById("hc").hidden = !(m === "hc" && authed);
+        document.getElementById("gate").hidden = !gate;
+        if (gate) renderGate();
+        document.getElementById("out").hidden = !authed;
+        [].forEach.call(
+          document.querySelectorAll(".bar button[data-m]"),
+          function (x) {
+            x.classList.toggle("on", x.dataset.m === m);
+          },
+        );
+        if (m === "hc" && authed && window.HCStore.refresh)
+          window.HCStore.refresh();
+        badge();
+        window.scrollTo({ top: 0 });
+      }
+      document.getElementById("gate").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var u = document.getElementById("gu").value.trim(),
+          p = document.getElementById("gp").value;
+        if (u === "admin.ta" && p === "Foodinesia2026") {
+          authed = true;
+          try {
+            sessionStorage.setItem("hc-auth", "1");
+          } catch (x) {}
+          show("hc");
+        } else {
+          document.getElementById("gerr").style.display = "block";
+        }
+      });
+      document.getElementById("gate").addEventListener("click", function (e) {
+        if (e.target.id === "ge") {
+          var i = document.getElementById("gp"),
+            h = i.type === "password";
+          i.type = h ? "text" : "password";
+          e.target.textContent = h ? "Sembunyikan" : "Lihat";
+        }
+      });
+      document.querySelector(".bar").addEventListener("click", function (e) {
+        var b = e.target.closest("button");
+        if (!b) return;
+        if (b.id === "out") {
+          authed = false;
+          try {
+            sessionStorage.removeItem("hc-auth");
+          } catch (x) {}
+          show("kar");
+          return;
+        }
+        show(b.dataset.m);
+      });
+      show("kar");
+    </script>
+  </body>
+</html>

@@ -1,0 +1,62 @@
+{
+  "name": "@konseling/editor",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.15.0"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write ."
+  },
+  "dependencies": {
+    "@konseling/domain": "workspace:*",
+    "@mantine/carousel": "^9.8.3",
+    "@mantine/charts": "^9.8.3",
+    "@mantine/code-highlight": "^9.8.3",
+    "@mantine/core": "^9.8.3",
+    "@mantine/dates": "^9.8.3",
+    "@mantine/dropzone": "^9.8.3",
+    "@mantine/emoji": "^9.8.3",
+    "@mantine/form": "^9.8.3",
+    "@mantine/hooks": "^9.8.3",
+    "@mantine/lightbox": "^9.8.3",
+    "@mantine/modals": "^9.8.3",
+    "@mantine/notifications": "^9.8.3",
+    "@mantine/nprogress": "^9.8.3",
+    "@mantine/spotlight": "^9.8.3",
+    "@mantine/tiptap": "^9.8.3",
+    "@supabase/ssr": "^0.8.0",
+    "@supabase/supabase-js": "^2.89.0",
+    "@tabler/core": "^1.7.5",
+    "@tabler/icons-react": "^3.55.0",
+    "@tiptap/extension-link": "^3.35.1",
+    "@tiptap/pm": "^3.35.1",
+    "@tiptap/react": "^3.35.1",
+    "@tiptap/starter-kit": "^3.35.1",
+    "dayjs": "^1.11.23",
+    "embla-carousel": "8.5.2",
+    "embla-carousel-react": "8.5.2",
+    "jspdf": "^3.0.4",
+    "jszip": "^3.10.1",
+    "next": "^16.2.2",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "recharts": "^3.11.3"
+  },
+  "devDependencies": {
+    "@types/node": "^25.5.0",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "eslint": "^9.39.4",
+    "eslint-config-next": "^16.2.2",
+    "eslint-config-prettier": "^10.1.8",
+    "prettier": "^3.8.1",
+    "typescript": "^6.0.2"
+  },
+  "packageManager": "pnpm@10.33.0"
+}

@@ -1,0 +1,18 @@
+{
+  "name": "konseling-kerja",
+  "private": true,
+  "packageManager": "pnpm@10.33.0",
+  "scripts": {
+    "dev:karyawan": "corepack pnpm --dir karyawan dev --port 3000",
+    "dev:editor": "corepack pnpm --dir editor dev --port 3001",
+    "preview:editor": "corepack pnpm --dir editor build && corepack pnpm --dir editor start --port 3001",
+    "preview:karyawan": "corepack pnpm --dir karyawan build && corepack pnpm --dir karyawan start --port 3000",
+    "build": "corepack pnpm --filter @konseling/karyawan --filter @konseling/editor build",
+    "lint": "corepack pnpm --filter @konseling/karyawan --filter @konseling/editor lint",
+    "test": "node --experimental-strip-types --test shared/domain.test.mjs shared/origin.test.mjs supabase/database.test.mjs supabase/sheets.test.mjs tests/login-error.test.mjs tests/sheets.test.mjs tests/apps-script.test.mjs tests/dev-origins.test.mjs tests/pdf.test.mjs tests/docx.test.mjs tests/case-filters.test.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "@playwright/test": "^1.65.1"
+  }
+}

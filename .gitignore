@@ -1,0 +1,9 @@
+node_modules/
+.pnpm-store/
+.next/
+.next-test/
+.vercel/
+.env*
+!.env.example
+*.tsbuildinfo
+artifacts/
