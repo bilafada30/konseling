@@ -82,6 +82,18 @@ legend.l {
   margin: 0;
   background: var(--sel);
 }
+.notice-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--line);
+}
+.notif-on {
+  border-color: var(--lemon);
+  background: var(--sel);
+}
 .secondary {
   display: inline-flex;
   align-items: center;

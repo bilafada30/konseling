@@ -1,6 +1,14 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import {
+  IconBell,
+  IconBellOff,
   IconDownload,
   IconPrinter,
   IconTrash,
@@ -9,7 +17,7 @@ import {
   IconPlus,
   IconChevronLeft,
   IconChevronRight,
-  IconInfoCircle
+  IconInfoCircle,
 } from "@tabler/icons-react";
 import {
   BRANDS,
@@ -26,6 +34,17 @@ import { ThemeToggle } from "./theme-toggle";
 import { CaseFilters } from "./case-filters";
 import { createdDate, filterCases } from "@/lib/case-filters";
 import { SheetDeliveryPanel } from "./sheet-delivery";
+import { browserClient } from "@/lib/browser-supabase";
+import {
+  findNewSubmissions,
+  formatSubmissionNotification,
+  getNotificationState,
+  subscribeNotificationState,
+  toggleNotifications,
+} from "@/lib/notifications";
+
+const BASE_TITLE = "Editor TA | Konseling Kerja";
+const FALLBACK_POLL_MS = 20000;
 
 export function EditorPanel() {
   const [cases, setCases] = useState<Pengajuan[]>([]),
@@ -45,21 +64,82 @@ export function EditorPanel() {
   const [preview, setPreview] = useState(false),
     [confirmDelete, setConfirmDelete] = useState(false);
   const [sheetDiagnostics, setSheetDiagnostics] = useState(false);
+  const [newSubmissions, setNewSubmissions] = useState<Pengajuan[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const notificationState = useSyncExternalStore(
+    subscribeNotificationState,
+    getNotificationState,
+    () => "unsupported" as const,
+  );
   const lock = useRef(false);
+  const knownIds = useRef<Set<string> | null>(null);
+  const realtimeActive = useRef(false);
+  const pendingRefresh = useRef(false);
   const closePreview = useCallback(() => setPreview(false), []);
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const response = await fetch("/api/pengajuan", { cache: "no-store" });
-      const data = await response.json();
-      if (response.status === 401 || response.status === 403) {
-        window.location.replace("/login");
-        return false;
+  const select = useCallback((id: string) => {
+    setSheetDiagnostics(false);
+    setSelected(id);
+    setView("kasus");
+    setConfirmDelete(false);
+    setUnreadCount(0);
+    setNewSubmissions((currentList) =>
+      currentList.filter((item) => item.id !== id),
+    );
+    if (window.matchMedia("(max-width:900px)").matches)
+      setTimeout(
+        () =>
+          document
+            .getElementById("detail")
+            ?.scrollIntoView({ behavior: "instant" }),
+        0,
+      );
+  }, []);
+  const notifyNewSubmissions = useCallback(
+    (added: Pengajuan[]) => {
+      if (!added.length) return;
+      setNewSubmissions((prev) => {
+        const seen = new Set(prev.map((item) => item.id));
+        const merged = [...added.filter((item) => !seen.has(item.id)), ...prev];
+        return merged;
+      });
+      if (document.hidden)
+        setUnreadCount((count) => count + added.length);
+      if (getNotificationState() !== "granted-on") return;
+      const payload = formatSubmissionNotification(added, dateLabel);
+      if (!payload) return;
+      try {
+        const notification = new Notification(payload.title, {
+          body: payload.body,
+          icon: "/foodinesia.png",
+          tag: payload.tag,
+        });
+        notification.onclick = () => {
+          window.focus();
+          select(payload.targetId);
+          setNewSubmissions([]);
+          notification.close();
+        };
+      } catch {
+        // Some mobile browsers disallow direct Notification construction outside a service worker.
       }
-      if (!response.ok) throw new Error(data.error);
-      setCases(
-        data.map((d: Pengajuan) => ({
+    },
+    [select],
+  );
+  const load = useCallback(
+    async ({ silent = false }: { silent?: boolean } = {}) => {
+      if (!silent) {
+        setLoading(true);
+        setError("");
+      }
+      try {
+        const response = await fetch("/api/pengajuan", { cache: "no-store" });
+        if (response.status === 401 || response.status === 403) {
+          window.location.replace("/login");
+          return false;
+        }
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error);
+        const normalized: Pengajuan[] = data.map((d: Pengajuan) => ({
           ...d,
           tanggal: d.tanggal ?? "",
           riwayat: d.riwayat
@@ -69,29 +149,99 @@ export function EditorPanel() {
                 a.created_at.localeCompare(b.created_at) ||
                 a.id.localeCompare(b.id),
             ),
-        })),
-      );
-      return true;
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Koneksi terputus. Coba muat ulang.",
-      );
-      return false;
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+        }));
+        const added = findNewSubmissions(knownIds.current, normalized);
+        knownIds.current = new Set(normalized.map((item) => item.id));
+        setCases(normalized);
+        if (added.length) notifyNewSubmissions(added);
+        return true;
+      } catch (err) {
+        if (!silent)
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Koneksi terputus. Coba muat ulang.",
+          );
+        return false;
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [notifyNewSubmissions],
+  );
+  useEffect(() => {
+    document.title =
+      unreadCount > 0 ? `(${unreadCount}) ${BASE_TITLE}` : BASE_TITLE;
+    return () => {
+      document.title = BASE_TITLE;
+    };
+  }, [unreadCount]);
   useEffect(() => {
     const timer = setTimeout(() => void load(), 0);
     const refresh = () => {
-      if (!document.hidden && !lock.current) void load();
+      if (!document.hidden) {
+        setUnreadCount(0);
+        if (!lock.current) void load({ silent: true });
+      }
     };
     document.addEventListener("visibilitychange", refresh);
     return () => {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [load]);
+  useEffect(() => {
+    let active = true;
+    const client = browserClient();
+    let channel: ReturnType<NonNullable<typeof client>["channel"]> | null =
+      null;
+    let authSubscription: { unsubscribe: () => void } | null = null;
+    async function subscribeRealtime() {
+      if (!client) return;
+      try {
+        const { data } = await client.auth.getSession();
+        if (!active || !data.session?.access_token) return;
+        await client.realtime.setAuth(data.session.access_token);
+        const { data: listener } = client.auth.onAuthStateChange(
+          (_event, session) => {
+            if (session?.access_token)
+              void client.realtime.setAuth(session.access_token);
+          },
+        );
+        authSubscription = listener.subscription;
+        channel = client
+          .channel("pengajuan-inserts")
+          .on(
+            "postgres_changes",
+            { event: "INSERT", schema: "public", table: "pengajuan" },
+            () => {
+              if (!active) return;
+              if (lock.current) {
+                pendingRefresh.current = true;
+                return;
+              }
+              void load({ silent: true });
+            },
+          )
+          .subscribe((status) => {
+            if (!active) return;
+            realtimeActive.current = status === "SUBSCRIBED";
+          });
+      } catch {
+        realtimeActive.current = false;
+      }
+    }
+    void subscribeRealtime();
+    const pollTimer = setInterval(() => {
+      if (!realtimeActive.current && !lock.current)
+        void load({ silent: true });
+    }, FALLBACK_POLL_MS);
+    return () => {
+      active = false;
+      realtimeActive.current = false;
+      clearInterval(pollTimer);
+      authSubscription?.unsubscribe();
+      if (client && channel) void client.removeChannel(channel);
     };
   }, [load]);
   async function mutate(body: Record<string, unknown>) {
@@ -117,6 +267,7 @@ export function EditorPanel() {
             (result.errors ? " " + Object.values(result.errors).join(" ") : ""),
         );
       if (body.action === "create") {
+        knownIds.current?.add(result.data.id);
         setSelected(result.data.id);
         setPage(1);
       }
@@ -124,7 +275,7 @@ export function EditorPanel() {
         setSelected(null);
         setConfirmDelete(false);
       }
-      const refreshed = await load();
+      const refreshed = await load({ silent: true });
       setMessage(
         refreshed
           ? "Perubahan tersimpan."
@@ -139,6 +290,10 @@ export function EditorPanel() {
     } finally {
       lock.current = false;
       setBusy(false);
+      if (pendingRefresh.current) {
+        pendingRefresh.current = false;
+        void load({ silent: true });
+      }
     }
   }
   async function retrySheet() {
@@ -158,7 +313,7 @@ export function EditorPanel() {
         window.location.replace("/login");
         return;
       }
-      await load();
+      await load({ silent: true });
       if (!response.ok)
         throw new Error(
           result.message ?? result.error ?? "Pengiriman belum berhasil.",
@@ -172,6 +327,10 @@ export function EditorPanel() {
     } finally {
       lock.current = false;
       setBusy(false);
+      if (pendingRefresh.current) {
+        pendingRefresh.current = false;
+        void load({ silent: true });
+      }
     }
   }
   async function logout() {
@@ -213,20 +372,25 @@ export function EditorPanel() {
   useEffect(() => {
     if (listResults.current) listResults.current.scrollTop = 0;
   }, [currentPage, filter, search, createdRange]);
-  function select(id: string) {
-    setSheetDiagnostics(false);
-    setSelected(id);
-    setView("kasus");
-    setConfirmDelete(false);
-    if (window.matchMedia("(max-width:900px)").matches)
-      setTimeout(
-        () =>
-          document
-            .getElementById("detail")
-            ?.scrollIntoView({ behavior: "instant" }),
-        0,
+  async function handleNotificationToggle() {
+    const next = await toggleNotifications();
+    if (next === "denied")
+      setMessage(
+        "Izin notifikasi diblokir di browser. Aktifkan izin notifikasi untuk situs ini melalui pengaturan browser.",
       );
+    else if (next === "granted-on")
+      setMessage("Notifikasi desktop untuk pengajuan baru diaktifkan.");
+    else if (next === "granted-off")
+      setMessage("Notifikasi desktop dijeda. Daftar tetap diperbarui otomatis.");
   }
+  const notificationButtonLabel =
+    notificationState === "granted-on"
+      ? "Notifikasi aktif"
+      : notificationState === "granted-off"
+        ? "Notifikasi nonaktif"
+        : notificationState === "denied"
+          ? "Notifikasi diblokir"
+          : "Aktifkan notifikasi";
   return (
     <>
       <header>
@@ -237,6 +401,24 @@ export function EditorPanel() {
           </div>
           <div className="header-actions">
             <ThemeToggle />
+            {notificationState !== "unsupported" && (
+              <button
+                type="button"
+                className={
+                  "secondary" +
+                  (notificationState === "granted-on" ? " notif-on" : "")
+                }
+                aria-pressed={notificationState === "granted-on"}
+                onClick={() => void handleNotificationToggle()}
+              >
+                {notificationState === "granted-on" ? (
+                  <IconBell size={20} aria-hidden="true" />
+                ) : (
+                  <IconBellOff size={20} aria-hidden="true" />
+                )}
+                {notificationButtonLabel}
+              </button>
+            )}
             <button
               type="button"
               className="secondary"
@@ -276,6 +458,34 @@ export function EditorPanel() {
           </button>
         </nav>
       </header>
+      {newSubmissions.length > 0 && (
+        <div className="notice notice-row" role="status">
+          <span>
+            {newSubmissions.length === 1
+              ? `Pengajuan konsultasi baru dari ${newSubmissions[0].nama} (${newSubmissions[0].brand}).`
+              : `${newSubmissions.length} pengajuan konsultasi baru masuk.`}
+          </span>
+          <div className="header-actions">
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => select(newSubmissions[0].id)}
+            >
+              Buka kasus
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => {
+                setNewSubmissions([]);
+                setUnreadCount(0);
+              }}
+            >
+              Tutup
+            </button>
+          </div>
+        </div>
+      )}
       {message && (
         <p className="notice" role="status">
           {message}

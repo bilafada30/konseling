@@ -88,6 +88,7 @@ export type Pengajuan = PengajuanInput & {
   id: string;
   kode: string;
   status: Status;
+  source?: "karyawan" | "editor";
   created_at: string;
   consent_at: string | null;
   riwayat: Sesi[];

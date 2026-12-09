@@ -914,3 +914,107 @@ test("manual editor entry and continuation session", async ({ page }) => {
     caret: "initial",
   });
 });
+
+test("editor receives desktop and in-app notifications for new employee submissions", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const fired: Array<{ title: string; body?: string; tag?: string }> = [];
+    let permission: NotificationPermission = "default";
+    class MockNotification {
+      static get permission() {
+        return permission;
+      }
+      static async requestPermission() {
+        permission = "granted";
+        return permission;
+      }
+      onclick: (() => void) | null = null;
+      close() {}
+      constructor(title: string, options?: NotificationOptions) {
+        fired.push({ title, body: options?.body, tag: options?.tag });
+      }
+    }
+    Object.defineProperty(window, "Notification", {
+      value: MockNotification,
+      configurable: true,
+    });
+    Object.defineProperty(window, "__firedNotifications", {
+      value: fired,
+      configurable: true,
+    });
+  });
+  await login(page);
+  const records = [
+    {
+      id: "00000000-0000-4000-8000-000000000101",
+      kode: "HC-1011226",
+      nama: "Karyawan Awal",
+      wa: "081234567890",
+      brand: "Selkop",
+      jabatan: "Crew Outlet",
+      topik: ["Pengembangan karir"],
+      ringkasan: "Kasus awal",
+      harapan: "Harapan awal",
+      tanggal: tomorrow(),
+      waktu: "Pagi",
+      status: "Baru",
+      source: "karyawan",
+      riwayat: [],
+      created_at: new Date().toISOString(),
+    },
+  ];
+  await page.route("**/api/pengajuan", async (route) => {
+    if (route.request().method() === "GET")
+      return route.fulfill({ json: records });
+    return route.continue();
+  });
+  await page.reload();
+  await page
+    .getByRole("button", { name: "Aktifkan notifikasi", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Notifikasi aktif", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  expect(
+    await page.evaluate(
+      () =>
+        (window as unknown as { __firedNotifications: unknown[] })
+          .__firedNotifications.length,
+    ),
+  ).toBe(0);
+  records.unshift({
+    id: "00000000-0000-4000-8000-000000000102",
+    kode: "HC-1021226",
+    nama: "Nadia Baru",
+    wa: "081234567899",
+    brand: "Selalu Teh",
+    jabatan: "SPV",
+    topik: ["Motivasi dan semangat kerja"],
+    ringkasan: "Pengajuan baru",
+    harapan: "Diskusi lanjutan",
+    tanggal: tomorrow(),
+    waktu: "Siang",
+    status: "Baru",
+    source: "karyawan",
+    riwayat: [],
+    created_at: new Date().toISOString(),
+  });
+  await page.getByRole("button", { name: "Muat ulang", exact: true }).click();
+  await expect(
+    page.getByText("Pengajuan konsultasi baru dari Nadia Baru (Selalu Teh)."),
+  ).toBeVisible();
+  const fired = await page.evaluate(
+    () =>
+      (
+        window as unknown as {
+          __firedNotifications: Array<{ title: string; body?: string }>;
+        }
+      ).__firedNotifications,
+  );
+  expect(fired).toHaveLength(1);
+  expect(fired[0].title).toBe("Pengajuan Konseling Baru");
+  expect(fired[0].body).toContain("Nadia Baru (Selalu Teh) · HC-1021226");
+  await page.getByRole("button", { name: "Buka kasus", exact: true }).click();
+  await expect(page.locator("#detail h2")).toHaveText("Nadia Baru");
+});

@@ -28,6 +28,15 @@ test("migration enforces roles, idempotency, transaction rollback, codes and cas
         "utf8",
       ),
     );
+    await db.exec(
+      await readFile(
+        new URL(
+          "./migrations/202612050001_realtime_pengajuan.sql",
+          import.meta.url,
+        ),
+        "utf8",
+      ),
+    );
     const editor = randomUUID(),
       outsider = randomUUID();
     await db.query("insert into auth.users values ($1),($2)", [

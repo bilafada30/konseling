@@ -9,7 +9,7 @@
     "preview:karyawan": "corepack pnpm --dir karyawan build && corepack pnpm --dir karyawan start --port 3000",
     "build": "corepack pnpm --filter @konseling/karyawan --filter @konseling/editor build",
     "lint": "corepack pnpm --filter @konseling/karyawan --filter @konseling/editor lint",
-    "test": "node --experimental-strip-types --test shared/domain.test.mjs shared/origin.test.mjs supabase/database.test.mjs supabase/sheets.test.mjs tests/login-error.test.mjs tests/sheets.test.mjs tests/apps-script.test.mjs tests/dev-origins.test.mjs tests/pdf.test.mjs tests/docx.test.mjs tests/case-filters.test.mjs"
+    "test": "node --experimental-strip-types --test shared/domain.test.mjs shared/origin.test.mjs supabase/database.test.mjs supabase/sheets.test.mjs tests/login-error.test.mjs tests/sheets.test.mjs tests/apps-script.test.mjs tests/dev-origins.test.mjs tests/pdf.test.mjs tests/docx.test.mjs tests/case-filters.test.mjs tests/notifications.test.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1",
